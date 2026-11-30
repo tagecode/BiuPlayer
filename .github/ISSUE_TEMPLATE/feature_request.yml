@@ -1,0 +1,43 @@
+name: 功能建议
+description: 描述场景与期望结果，而不是只给实现方案
+title: "[Feature] "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决的问题
+      description: 谁在什么场景下遇到什么困难？
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 期望的方案
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 考虑过的替代方案
+  - type: dropdown
+    id: area
+    attributes:
+      label: 相关模块
+      options:
+        - 播放/音频
+        - 媒体库/扫描
+        - 播放列表/队列
+        - 歌词
+        - 界面/设置
+        - 系统集成
+        - 发布/安装
+        - 文档/翻译
+        - 其他
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: 范围确认
+      options:
+        - label: 该建议不要求在线曲库、DRM 破解、遥测或账号云同步
+          required: true

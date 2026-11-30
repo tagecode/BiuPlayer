@@ -4,7 +4,7 @@
 
 ### 安装版
 
-1. 下载 `BiuPlayer_0.1.0_x64-setup.exe`。
+1. 下载 `BiuPlayer_0.1.0_windows_x64-setup.exe`。
 2. 若 SmartScreen 提示，选择“更多信息 → 仍要运行”。
 3. 按向导安装，默认当前用户目录，不需要管理员权限。
 

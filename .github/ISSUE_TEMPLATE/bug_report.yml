@@ -1,0 +1,81 @@
+name: Bug 报告
+description: 可复现的崩溃、播放/扫描/界面错误
+title: "[Bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先搜索已有 issue，并提供最小复现步骤。
+        安全漏洞不要走这里，见 SECURITY.md。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 关于页或安装包文件名中的版本
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      options:
+        - Windows 10/11 x64
+        - macOS Intel
+        - macOS Apple Silicon
+        - Linux X11
+        - Linux Wayland
+        - 其他
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: 安装方式
+      options:
+        - NSIS 安装版
+        - Windows 绿色版
+        - macOS dmg
+        - Linux AppImage
+        - Linux deb/rpm
+        - 源码运行
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 ...
+        2. 点击 ...
+        3. 出现 ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望行为
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 日志 / 诊断包
+      description: 设置 → 数据 → 导出诊断包；请先确认其中没有隐私内容
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认
+      options:
+        - label: 我已搜索过现有 issue
+          required: true
+        - label: 我没有在公开 issue 中披露安全漏洞
+          required: true

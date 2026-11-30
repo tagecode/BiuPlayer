@@ -1,8 +1,14 @@
 # 第三方组件与许可（MVP）
 
-BiuPlayer 本体以 MIT OR Apache-2.0 发布。应用分发的二进制包含下列第三方组件；
+BiuPlayer 本体以 **MIT** 发布（见根目录 `LICENSE`）。应用分发的二进制包含下列第三方组件；
 本文件按运行时依赖列出主要项目与许可证，完整依赖树与版本以仓库中的
 `package.json`、`pnpm-lock.yaml`、`src-tauri/Cargo.lock` 为准。
+
+完整许可证文本随 Release 分发，位于 `LICENSES/`：
+`MIT.txt`、`Apache-2.0.txt`、`MPL-2.0.txt`。若某依赖的许可证不在上述三种之列，
+以该依赖自身附带的 LICENSE 为准；发行前应重新生成依赖清单并复核。
+
+本文件不构成法律意见。发现遗漏请开 issue 或按 `SECURITY.md` 私密报告。
 
 > 生成/复核方式：`pnpm licenses list --prod`（npm 侧）与
 > `cargo metadata --format-version 1` + `cargo deny`（Rust 侧，尚未接入 CI）。
@@ -13,7 +19,7 @@ BiuPlayer 本体以 MIT OR Apache-2.0 发布。应用分发的二进制包含下
 | --- | --- | --- | --- |
 | react / react-dom | 19.x | MIT | UI 渲染 |
 | react-router-dom | 7.x | MIT | 路由 |
-| @tauri-apps/api | 2.x | MIT OR Apache-2.0 | IPC 绑定 |
+| @tauri-apps/api | 2.x | MIT | IPC 绑定 |
 | @tauri-apps/plugin-dialog | 2.x | MIT OR Apache-2.0 | 文件/目录选择框 |
 | @tauri-apps/plugin-opener | 2.x | MIT OR Apache-2.0 | 打开外部链接 |
 

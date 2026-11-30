@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+（无）
+
+## [0.1.0] - 2026-11-30
+
 ### Added
 
 - Windows 原生 WebDriver 冒烟（`pnpm test:e2e:native`）：经 tauri-driver + msedgedriver 驱动真实 WebView2 窗口，8 项检查覆盖启动、标题、播放条、主题切换、库导航与默认 960×680 宽度不溢出；未接入 CI，需本机驱动。
@@ -70,6 +74,15 @@
 - 扫描被取消后可直接“继续”，从上次目录断点续扫，不再要求重输路径。
 - 首帧主题由 `index.html` 记录 `__biuThemeBoot`，E2E 断言浅色启动时首帧背景为 `#f6f7f9`，防止回退成白闪。
 
+### Known limitations
+
+- 安装包与二进制未签名/未公证；macOS 需右键打开或清除 quarantine，Windows SmartScreen 会提示。
+- 发布验收仍有 16 项部分完成：真实 USB 热插拔、双屏 150%、8 小时长稳、24h 抓包、干净机 NSIS、Ubuntu 24.04/Wayland、attestation/SBOM 等。
+- 不支持内嵌 CUE 分轨、DSD 原生输出、独占/位完美输出。
+- 插件/皮肤运行时、CUE、格式转换、音频工具仍是后续版本范围。
+- 歌词不支持逐字、双语、打轴编辑器；桌面歌词不支持点击穿透。
+- 已启用选择性 Winamp2 DSP 兼容作为 Windows 可选组件，但未在真实第三方插件上验收。
+
 ### Planned
 
 - 设置中心补齐 DSP、快捷键、媒体库、高级分节。
@@ -77,7 +90,7 @@
 - E2E 与 10 万曲库长稳测试。
 - 插件/皮肤运行时（P1）。
 
-## [0.1.0] - 2026-11-24
+## [0.1.0-rc.1] - 2026-11-24
 
 首个可用的 MVP 预览版，未签名、未公证。
 
@@ -113,3 +126,4 @@
 
 [Unreleased]: https://github.com/tagecode/BiuPlayer/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.0
+[0.1.0-rc.1]: https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.0-rc.1

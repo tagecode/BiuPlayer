@@ -155,16 +155,21 @@ jobs:
     needs: build
     runs-on: ubuntu-22.04
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
           pattern: biuplayer-*
           merge-multiple: true
 
-      - name: Generate SHA256SUMS
+      - name: Generate SHA256SUMS with legal files
         run: |
           mkdir -p release
           find artifacts -type f -exec cp {} release/ \;
+          cp LICENSE NOTICE README.md release/
+          cp docs/THIRD_PARTY_LICENSES.md release/
+          cp LICENSES/*.txt release/
           cd release
           sha256sum * > SHA256SUMS.txt
           cat SHA256SUMS.txt
@@ -172,7 +177,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: checksums
-          path: release/SHA256SUMS.txt
+          path: release/
           retention-days: 14
 
   release:
@@ -210,7 +215,7 @@ jobs:
         run: |
           mkdir -p release
           find artifacts -type f -exec cp {} release/ \;
-          cp checksums/SHA256SUMS.txt release/
+          cp checksums/* release/
 
       - name: Extract changelog section
         shell: bash

@@ -2,6 +2,25 @@
   "name": "biuplayer",
   "private": true,
   "version": "0.1.0",
+  "description": "本地优先、离线可用的跨平台音乐播放器（Tauri 2 + Rust + React）",
+  "author": "BiuPlayer Contributors",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tagecode/BiuPlayer.git"
+  },
+  "homepage": "https://github.com/tagecode/BiuPlayer",
+  "bugs": {
+    "url": "https://github.com/tagecode/BiuPlayer/issues"
+  },
+  "keywords": [
+    "music-player",
+    "audio",
+    "tauri",
+    "rust",
+    "react",
+    "offline-first"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -42,6 +61,5 @@
     "typescript-eslint": "^8.74.0",
     "vite": "^7.0.4",
     "vitest": "^5.1.2"
-  },
-  "license": "MIT"
+  }
 }

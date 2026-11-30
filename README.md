@@ -1,9 +1,17 @@
 # 博音 BiuPlayer
 
+[![CI](https://github.com/tagecode/BiuPlayer/actions/workflows/ci.yml/badge.svg)](https://github.com/tagecode/BiuPlayer/actions/workflows/ci.yml)
+[![Release](https://github.com/tagecode/BiuPlayer/actions/workflows/release.yml/badge.svg)](https://github.com/tagecode/BiuPlayer/actions/workflows/release.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+![BiuPlayer 界面](docs/reports/assets/mvp-fixes/light-1280.png)
+
 本地优先、离线可用的跨平台音乐播放器。目标是用 Tauri + Rust + React 做一款“现代版千千静听”：无损播放、本地媒体库、歌词、换肤与插件，不依赖在线曲库。
 
 - 中文名：博音音乐播放器
 - 英文名：BiuPlayer
+
+> **English**: BiuPlayer is a local-first, offline-capable desktop music player built with Tauri 2, Rust and React. It plays local lossless files, manages a SQLite library, shows synced lyrics, and never collects telemetry. Build with `pnpm install && pnpm tauri dev`.
 - 当前阶段：**MVP 收尾**（M0/E1/D1 完成；A1 播放、L1 媒体库、P1 播放列表/正在播放、歌词、设置、托盘已落地；发布材料已就绪）
 
 ## 文档
@@ -144,10 +152,20 @@ docs/                    产品/架构/MVP/报告
 
 ## 下一步
 
-1. 打 `v0.1.0` tag 实跑发布矩阵，在干净机验证安装/升级/卸载与绿色版。
-2. 补 UI-15 证据：10 万行滚动 fps、播放 CPU ≤3%、8h 长稳（`powershell -ExecutionPolicy Bypass -File scripts\soak.ps1 -Hours 8`）。
-3. QA 收尾：诊断包路径脱敏、覆盖率门槛接入 CI、专辑艺术家视图与各标签格式夹具。
+1. 打 `v0.1.0` tag 实跑发布矩阵，在干净机验证 NSIS 安装/升级/卸载、绿色版跨机、macOS 双架构。
+2. 补剩余验收证据：USB 声卡热插拔、双屏 150%、Ubuntu 24.04/Wayland、24h 零出站抓包、attestation/SBOM。
+3. P1：CUE 分轨、插件/皮肤运行时、音频工具与更完整的歌词编辑。
+
+## 参与贡献
+
+- [CONTRIBUTING.md](CONTRIBUTING.md)：开发、测试、提交与 DCO
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)：社区行为准则
+- [SECURITY.md](SECURITY.md)：私密报告漏洞
+- [SUPPORT.md](SUPPORT.md)：提问与支持边界
+- [GOVERNANCE.md](GOVERNANCE.md)、[ROADMAP.md](ROADMAP.md)：治理与路线图
 
 ## 许可
 
-代码采用 MIT；依赖与音频格式的许可清单在发布前复核。
+代码采用 [MIT](LICENSE)。第三方组件与完整许可证文本见
+[docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md) 与 [LICENSES/](LICENSES/)。
+本项目不隶属于百度/千千静听或 Winamp。
