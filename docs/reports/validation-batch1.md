@@ -72,8 +72,8 @@ pnpm test:perf
 gh attestation verify <asset> --repo tagecode/BiuPlayer
 ```
 
-（首次带 attest 的 workflow run 结果待补。）
+已由 release run 46441447753 验证：`checksums` 与 `attest provenance` 均 success，`sbom.spdx.json` 进入 checksums 资产；`draft release` 因手动触发无 tag 而 skipped。
 
 ## 结论
 
-AUD-02、AUD-11、PL-03、PL-08 的本机证据已补齐；REL-07 的 workflow 改动已通过 YAML 校验，待一次真实 run 验证 attestation 与 SBOM 上传。
+AUD-02、AUD-11、PL-03、PL-08 的本机证据已补齐；REL-07 已由 release run 46441447753 验证 SBOM 与 attestation 作业成功。

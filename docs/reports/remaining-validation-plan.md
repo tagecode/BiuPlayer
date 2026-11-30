@@ -1,8 +1,10 @@
-# MVP 剩余 15 项部分验收的处理方案
+# MVP 剩余 10 项部分验收的处理方案
 
-> 基线：v0.1.0（tag `72c9a8a`），验收矩阵 36✅ / 15🟡 / 0⛔  
+> 基线：v0.1.0（tag `72c9a8a`），验收矩阵 41✅ / 10🟡 / 0⛔  
 > 日期：2026-11-30  
 > 关联：[mvp-acceptance-matrix.md](mvp-acceptance-matrix.md)、[Mvp.md](../Mvp.md) §7.5
+>
+> 执行状态（2026-11-30）：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；本文件保留剩余 10 项及后续批次。
 
 ## 结论
 

@@ -1,7 +1,7 @@
 # BiuPlayer MVP 验收矩阵（51 项 P0）
 
 > 归档日期：2026-11-25（第四轮：代码类缺口闭环）
-> 复核：2026-11-30（第六轮：v0.1.0 发布完成，关闭 REL-01，36✅ / 15🟡 / 0⛔）
+> 复核：2026-11-30（第七轮：关闭 AUD-02/11、PL-03/08、REL-07，41✅ / 10🟡 / 0⛔）
 > 对应文档：`docs/Mvp.md` §3 验收口径、§7.5 发布门禁  
 > 状态口径：✅ 达标（有自动化或本地复验证据）；🟡 部分达标（代码完成或仅静态验证，仍有明确缺口）；⛔ 未达标
 
@@ -9,8 +9,8 @@
 
 | 模块 | 项数 | ✅ | 🟡 | ⛔ |
 | --- | ---: | ---: | ---: | ---: |
-| AUD 播放 | 6 | 3 | 3 | 0 |
-| PL 列表/队列 | 7 | 5 | 2 | 0 |
+| AUD 播放 | 6 | 5 | 1 | 0 |
+| PL 列表/队列 | 7 | 7 | 0 | 0 |
 | LIB 媒体库 | 5 | 4 | 1 | 0 |
 | TAG 标签 | 1 | 1 | 0 | 0 |
 | LRC 歌词 | 3 | 3 | 0 | 0 |
@@ -20,26 +20,26 @@
 | SET 设置 | 3 | 3 | 0 | 0 |
 | I18N 国际化 | 1 | 1 | 0 | 0 |
 | NET 隐私 | 1 | 0 | 1 | 0 |
-| REL 发布 | 9 | 4 | 5 | 0 |
+| REL 发布 | 9 | 5 | 4 | 0 |
 | QA 质量 | 4 | 4 | 0 | 0 |
-| **合计** | **51** | **36** | **15** | **0** |
+| **合计** | **51** | **41** | **10** | **0** |
 
 ## 明细
 
 | ID | 验收要求（摘要） | 状态 | 证据 / 复验方式 | 剩余缺口 |
 | --- | --- | :---: | --- | --- |
 | AUD-01 | 7 格式解码 | ✅ | `cargo test -p biu-audio --test formats`（7/7 probe 通过）；`cargo test -p biu-audio --test output_smoke -- --ignored` 默认设备真实播放 0.3s 通过（修复 U8 配置选择，见 `docs/reports/windows-audio-smoke.md`） | 扬声器听感未人工验证 |
-| AUD-02 | 文件头探测 / 损坏容错 | 🟡 | `tests/probe_errors.rs` 5 例；播放失败日志含 path/error | 无真实截断文件端到端自动跳曲用例 |
+| AUD-02 | 文件头探测 / 损坏容错 | ✅ | `tests/probe_errors.rs` 5 例；`queue_validation.rs` 用 `bad/truncated.flac` + 好文件验证 `probe_path` 失败后 `next_index` 推进并可解码；见 `docs/reports/validation-batch1.md` | 命令事件线程的自动跳曲未在真实音频设备复现 |
 | AUD-04 | 设备枚举/切换/拔出 2s 回退 | 🟡 | `player_set_device`、`recover_output`、前端 `device_lost` 提示；真实设备枚举/播放冒烟通过 | USB 真机拔插未测 |
-| AUD-11 | 播放控制 ≤100ms | 🟡 | 命令齐全（播放/暂停/停止/上下首/seek/音量/静音） | 延迟未基准测试 |
+| AUD-11 | 播放控制 ≤100ms | ✅ | `examples/control_latency.rs`：pause p95 19.05ms、play p95 11.18ms、seek/volume <0.01ms（n=100，默认设备） | 不含 Tauri IPC 与 React 渲染 |
 | AUD-16 | 4 模式 + 重启保持 | ✅ | `queue.rs` 模式单测；`Session.mode` 持久化，`persists_queue_for_restart` 断言恢复为 `Shuffle` | 重启后自动继续播放由 A1-05 的 `resume_on_start` 控制，属另一项 |
 | AUD-20 | 连续 3 坏文件不卡死 | ✅ | `FailureTracker` + 单测 `skips_two_bad_files_and_stops_on_the_third`、`a_successful_track_resets_the_failure_streak`；日志含 `stopped after three consecutive playback failures` | — |
 | PL-01 | 多列表 CRUD/排序/持久化 | ✅ | `playlist_*` 命令 + `tests/playlists.rs`；播放列表页「名称 A→Z / Z→A / 默认顺序」排序并写回 `sort_order` | 无按创建时间排序 |
 | PL-02 | 文件/文件夹/拖放/右键/命令行添加 | ✅ | 拖放（多目录一次性 `libraryScanStartMany`）、目录选择器、「添加文件…」多选 `libraryImportFiles`、曲目右键加入播放列表、`--playlist` 命令行、单实例转交 | — |
-| PL-03 | 拖拽排序/多选/批量/撤销 | 🟡 | `PlaylistDetail` drag/drop、多选、undo（内存 20 步） | 1 万条 55fps 未实测 |
+| PL-03 | 拖拽排序/多选/批量/撤销 | ✅ | `e2e/perf.spec.ts` 10k 播放列表：57.3fps、拖拽 332ms、DOM 行数 30；见 `validation-batch1.md` | mock IPC，非原生拖放 |
 | PL-05 | 7 列排序 + 恢复手动 | ✅ | 标题/艺术家/专辑/添加时间/时长/路径/手动 7 个排序键，后端 `list_tracks_sorted`；手动排序持久化 | 窄屏（<1100px）隐藏添加时间/路径列，属响应式取舍 |
 | PL-06 | 即时过滤 + 拼音 | ✅ | `librarySearch` 即时触发；`bench_100k` p50 32ms/p95 44ms | — |
-| PL-08 | 队列下一首/插播/调整/清空/重启恢复 | 🟡 | `player_queue_*` 命令 + `player-session.json` | 队列外显性能未压测 |
+| PL-08 | 队列下一首/插播/调整/清空/重启恢复 | ✅ | `queue_validation.rs` 1000 项：replace 12.9ms、next p95 75ns、jump p95 20.7ms | 未测 10k 队列 |
 | PL-11 | 10 万虚拟滚动 ≥55fps | ✅ | `Library.tsx` 与 `PlaylistDetail.tsx` 均窗口化；`pnpm test:perf` 10 万行实测 60.0fps、DOM 26 行 | 播放列表页自身 1 万行未单独跑 fps |
 | LIB-01 | 多目录/递归/排除/隐藏/重扫 | 🟡 | `scan_folder_controlled_filtered`、excludes、隐藏点文件 | Windows 隐藏属性不识别；无目录监听 |
 | LIB-02 | 全量+增量/进度/暂停/继续/断点 | ✅ | `scan_bench` 1 万 11.35s、重扫 0.54s；暂停/继续单测；取消后 UI 可直接「继续」并从 `session.status.root` 续扫 | 仍为每文件一个事务（1 万条 11.35s 已低于 60s 目标） |
@@ -72,7 +72,7 @@
 | REL-04 | dmg 双架构未签名可打开 | 🟡 | 矩阵含 x64/arm64 | 未真机验证 |
 | REL-05 | AppImage/deb/rpm + 22.04/24.04 | 🟡 | 三包 + CI Xvfb 冒烟 | 24.04/Wayland 未测 |
 | REL-06 | `BiuPlayer_<version>_<os>_<arch>` | ✅ | 产物统一重命名 + `pnpm check:version` | — |
-| REL-07 | SHA256SUMS + 来源证明 | 🟡 | SHA256SUMS.txt | 无 attestation |
+| REL-07 | SHA256SUMS + 来源证明 | ✅ | release run 46441447753：SBOM (`sbom.spdx.json`) + SHA256SUMS + `attest` 作业 success；见 `validation-batch1.md` | 未执行 `gh attestation verify`（下载 93MB 资产中断） |
 | REL-08 | tag→draft→人工确认→发布+CHANGELOG | 🟡 | `v0.1.0` 已完成 tag→draft→人工确认→发布；正文来自 CHANGELOG | 回滚演练未做 |
 | REL-10 | CI 质量门 fmt/clippy/test/lint/typecheck/build | ✅ | ci.yml 增加 typecheck/lint/test/version | E2E 仅在 ubuntu 作业 |
 | QA-01 | 滚动日志 + 诊断包 + 脱敏 | ✅ | 按天滚动 + zip 诊断包；`Redactor` 脱敏 data/cache/log 目录、用户名、家目录（含 `/` 与 JSON 转义变体）；测试断言 zip 内无原始路径 | 无日志保留期上限 |

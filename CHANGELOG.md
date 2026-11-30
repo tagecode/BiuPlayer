@@ -4,7 +4,10 @@
 
 ## [Unreleased]
 
-（无）
+### Validation
+
+- 补齐 AUD-02 损坏文件队列跳过、AUD-11 播放控制延迟、PL-03 1 万条播放列表拖拽/滚动、PL-08 1000 项队列性能的本机证据，见 `docs/reports/validation-batch1.md`。
+- release workflow 增加 SPDX SBOM 与 `attest-build-provenance` 来源证明（REL-07），release run 46441447753 验证通过。
 
 ## [0.1.0] - 2026-11-30
 
