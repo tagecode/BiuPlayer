@@ -90,3 +90,95 @@ test("library scroll holds 55fps with 100k tracks", async ({ page }) => {
   expect(measured.scrollTop, "scroll must actually move").toBeGreaterThan(1_000);
   expect(measured.fps).toBeGreaterThanOrEqual(55);
 });
+
+/** PL-03: a 10k-item playlist must stay virtualised and keep 55fps while
+ * scrolling; dragging the first row to a visible row must finish quickly. */
+test("playlist scroll and drag hold budget with 10k items", async ({ page }) => {
+  await page.addInitScript({ path: mockPath });
+  await page.addInitScript(() => {
+    const total = 10_000;
+    const make = (index: number) => ({
+      id: index + 1,
+      title: `Playlist Track ${index + 1}`,
+      artist: `Artist ${index % 50}`,
+      album: `Album ${index % 500}`,
+      duration_ms: 180_000 + index,
+      format: "MP3",
+      path: `/music/playlist-${index}.mp3`,
+      added_at: null,
+    });
+    type Internals = {
+      invoke: (command: string, args?: unknown, options?: unknown) => Promise<unknown>;
+    };
+    const internals = (window as unknown as { __TAURI_INTERNALS__: Internals })
+      .__TAURI_INTERNALS__;
+    const original = internals.invoke.bind(internals);
+    internals.invoke = async (command, args, options) => {
+      if (command === "playlist_list") {
+        return [{ id: 1, name: "Big playlist", track_count: total }];
+      }
+      if (command === "playlist_items") {
+        return Array.from({ length: total }, (_, index) => ({
+          position: index,
+          track: make(index),
+        }));
+      }
+      if (command === "playlist_reorder") return null;
+      return original(command, args, options);
+    };
+  });
+
+  await page.goto("/#/playlists/1");
+  const rows = page.locator(".playlist-table tbody tr[draggable='true']");
+  await expect(rows.first()).toBeVisible();
+  await expect(rows.first()).toContainText("Playlist Track 1");
+
+  const measured = await page.evaluate(async () => {
+    const scroller = document.querySelector<HTMLElement>(".playlist-scroll");
+    if (!scroller) throw new Error(".playlist-scroll not found");
+    const frames: number[] = [];
+    let rows = 0;
+    const started = performance.now();
+    await new Promise<void>((resolve) => {
+      const tick = (now: number) => {
+        frames.push(now);
+        scroller.scrollTop += 240;
+        rows = Math.max(rows, document.querySelectorAll(".playlist-table tbody tr[draggable='true']").length);
+        if (now - started < 3_000) {
+          requestAnimationFrame(tick);
+        } else {
+          resolve();
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+    const elapsed = frames[frames.length - 1] - frames[0];
+    return {
+      fps: ((frames.length - 1) / elapsed) * 1_000,
+      maxRows: rows,
+      scrollTop: scroller.scrollTop,
+    };
+  });
+
+  await page.evaluate(() => {
+    const scroller = document.querySelector<HTMLElement>(".playlist-scroll");
+    if (scroller) scroller.scrollTop = 0;
+  });
+  const dragStarted = Date.now();
+  await rows.nth(0).dragTo(rows.nth(20));
+  const dragMs = Date.now() - dragStarted;
+
+  await test.info().attach("playlist-fps.json", {
+    body: JSON.stringify({ ...measured, dragMs }, null, 2),
+    contentType: "application/json",
+  });
+  console.log(
+    `PL-03: ${measured.fps.toFixed(1)}fps, max ${measured.maxRows} rows, ` +
+      `scroll ${measured.scrollTop}px, drag ${dragMs}ms`,
+  );
+
+  expect(measured.maxRows).toBeLessThan(80);
+  expect(measured.scrollTop).toBeGreaterThan(1_000);
+  expect(measured.fps).toBeGreaterThanOrEqual(55);
+  expect(dragMs).toBeLessThan(2_000);
+});
