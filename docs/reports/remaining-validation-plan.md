@@ -1,14 +1,14 @@
-# MVP 剩余 10 项部分验收的处理方案
+# MVP 剩余 9 项部分验收的处理方案
 
-> 基线：v0.1.0（tag `72c9a8a`），验收矩阵 41✅ / 10🟡 / 0⛔  
-> 日期：2026-11-30  
+> 基线：v0.1.0（tag `72c9a8a`）；2026-12-01 复核 42✅ / 9🟡 / 0⛔  
+> 日期：2026-11-30（更新 2026-12-01）  
 > 关联：[mvp-acceptance-matrix.md](mvp-acceptance-matrix.md)、[Mvp.md](../Mvp.md) §7.5
 >
-> 执行状态（2026-11-30）：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；本文件保留剩余 10 项及后续批次。
+> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。本文件保留剩余 9 项及后续批次。
 
 ## 结论
 
-这 15 项**不阻塞 v0.1.0 作为预览版发布**，但也不应把 🟡 直接改成 ✅。
+这 9 项**不阻塞 v0.1.1 作为预览版发布**，但也不应把 🟡 直接改成 ✅。
 处理原则：
 
 1. **证据优先**：只有拿到可复现的命令、机器/系统、日期与结果，才更新矩阵。
@@ -16,12 +16,11 @@
 3. **不改发布语义**：0.1.0 已发布；证据补齐不重打 tag，代码修复走 0.1.1。
 4. **公开透明**：release notes 与矩阵保留“部分完成”，不用“已验证”措辞替代。
 
-## 剩余 10 项分解
+## 剩余 9 项分解
 
 | ID | 还缺什么 | 关闭方式 | 环境 | 估时 |
 | --- | --- | --- | --- | ---: |
 | AUD-04 | USB 声卡真机拔插 | 播放中拔出 USB DAC，断言 ≤2s 回退默认设备并恢复位置；再插回验证 | USB DAC + Win/macOS | 0.5d |
-| LIB-01 | Windows 隐藏属性、目录监听 | 读 `FILE_ATTRIBUTE_HIDDEN` 跳过；接 `notify` 监听增删改并增量扫描；补 Windows 测试 | Win + 代码 | 2d |
 | UI-08 | 双屏 150% | 双显示器 150% 缩放，验证位置/尺寸恢复、无越界；记录截图 | 双屏环境 | 0.5d |
 | UI-15 | 播放 CPU ≤3%、8h 长稳 | 启动 `scripts/soak.ps1 -Hours 8`，采样 CPU/RSS/句柄/播放错误 | Win 真机 + 音频 | 1d + 8h |
 | SYS-10 | 便携跨机恢复 | 便携目录拷到另一台机器/干净用户，验证设置、库、播放列表、相对路径 | 第二台机器/VM | 0.5d |
@@ -31,17 +30,17 @@
 | REL-05 | Ubuntu 24.04/Wayland | 24.04 Wayland 启动、播放、扫描、截图；记录 WebKitGTK 版本 | Ubuntu 24.04 VM | 1d |
 | REL-08 | 回滚演练 | 用预发布 tag 演练“发布→发现问题→撤回/标记→发补丁”，写 runbook | 仓库 | 0.5d |
 
-剩余 10 项合计约 **9–11 人日**，另有 8h/24h 墙钟时间。
+剩余 9 项合计约 **7–9 人日**，另有 8h/24h 墙钟时间。
 
 ## 分批执行
 
 ### 第 1 批：可自动化（已完成）
 
-AUD-02、AUD-11、PL-03、PL-08、REL-07 已完成；LIB-01 仍在第 1 批。
+AUD-02、AUD-11、PL-03、PL-08、REL-07 已完成；LIB-01 于 2026-12-01 完成（`is_hidden` 读 `FILE_ATTRIBUTE_HIDDEN`、`notify` 目录监听增量索引、6 个 watch 测试与脚本化端到端验收，见 [lib-01-windows-validation.md](lib-01-windows-validation.md)），第 1 批全部关闭。
 
 - 前四项补测试/基准，产出 `docs/reports/validation-*.md`。
 - REL-07 改 CI，先只上传 attestation/SBOM，不阻塞构建。
-- LIB-01 是唯一代码功能缺口，单独 PR，避免与测试改动混杂。
+- LIB-01 作为独立代码改动提交，未与纯测试改动混杂；代码随 `0.1.1` 发布。
 
 ### 第 2 批：环境/硬件（第 2 周）
 
@@ -75,7 +74,7 @@ UI-15 的 8h soak 与 NET-04 的 24h 抓包并行跑，避免最后一周才暴�
 | 只补证据，不改代码 | 更新矩阵/文档，不重发版本 |
 | LIB-01、REL-07 等代码/CI 改动 | 发 `0.1.1` |
 | 只有硬件项未完成 | 保持 🟡，在 release notes 标注 `needs-hardware` |
-| 15 项全部关闭 | 才考虑把 MVP 标为“完成”，并进入 1.0 门槛评估 |
+| 全部 🟡 关闭 | 才考虑把 MVP 标为“完成”，并进入 1.0 门槛评估 |
 
 ## 建议的跟踪方式
 
@@ -85,4 +84,4 @@ UI-15 的 8h soak 与 NET-04 的 24h 抓包并行跑，避免最后一周才暴�
 2. `validation: platform & install` — AUD-04、UI-08、SYS-10、REL-03、REL-04、REL-05
 3. `validation: release hardening` — AUD-02、LIB-01、REL-07、REL-08
 
-每个 epic 用 checklist 列 15 项，关一项勾一项；矩阵作为唯一事实来源。
+每个 epic 用 checklist 列对应项，关一项勾一项；矩阵作为唯一事实来源。
