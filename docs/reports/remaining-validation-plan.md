@@ -16,15 +16,11 @@
 3. **不改发布语义**：0.1.0 已发布；证据补齐不重打 tag，代码修复走 0.1.1。
 4. **公开透明**：release notes 与矩阵保留“部分完成”，不用“已验证”措辞替代。
 
-## 15 项分解
+## 剩余 10 项分解
 
 | ID | 还缺什么 | 关闭方式 | 环境 | 估时 |
 | --- | --- | --- | --- | ---: |
-| AUD-02 | 真实损坏文件端到端 | 在 `mvp_workflow` 加入“损坏文件 + 正常文件”队列，断言自动跳过并继续播放；记录日志字段 | 本机 | 0.5d |
 | AUD-04 | USB 声卡真机拔插 | 播放中拔出 USB DAC，断言 ≤2s 回退默认设备并恢复位置；再插回验证 | USB DAC + Win/macOS | 0.5d |
-| AUD-11 | 控制延迟基准 | 给命令加 tracing span，测 100 次 play/pause/seek 的 p95；目标 ≤100ms | 本机 | 0.5d |
-| PL-03 | 1 万条拖拽 55fps | Playwright perf 生成 1 万条列表，拖拽单行 3 秒，采集 rAF 帧率与长任务 | 本机生产构建 | 1d |
-| PL-08 | 队列性能 | 1 千项队列 add/remove/jump/next 的 p95；目标 UI 响应 ≤50ms | 本机 | 0.5d |
 | LIB-01 | Windows 隐藏属性、目录监听 | 读 `FILE_ATTRIBUTE_HIDDEN` 跳过；接 `notify` 监听增删改并增量扫描；补 Windows 测试 | Win + 代码 | 2d |
 | UI-08 | 双屏 150% | 双显示器 150% 缩放，验证位置/尺寸恢复、无越界；记录截图 | 双屏环境 | 0.5d |
 | UI-15 | 播放 CPU ≤3%、8h 长稳 | 启动 `scripts/soak.ps1 -Hours 8`，采样 CPU/RSS/句柄/播放错误 | Win 真机 + 音频 | 1d + 8h |
@@ -33,16 +29,15 @@
 | REL-03 | 干净机 NSIS 安装/升级/卸载 | 干净 Win VM 跑 `scripts/nsis-smoke.ps1`，检查文件/快捷方式/注册表/卸载残留 | 干净 Win VM | 1d |
 | REL-04 | dmg 双架构真机 | Intel 与 Apple Silicon 各打开一次，验证 Gatekeeper 绕过与启动 | 两台 Mac/VM | 0.5d |
 | REL-05 | Ubuntu 24.04/Wayland | 24.04 Wayland 启动、播放、扫描、截图；记录 WebKitGTK 版本 | Ubuntu 24.04 VM | 1d |
-| REL-07 | attestation/SBOM | 加 `attest-build-provenance` 与 SBOM 生成/上传；验证 `gh attestation verify` | CI | 1–2d |
 | REL-08 | 回滚演练 | 用预发布 tag 演练“发布→发现问题→撤回/标记→发补丁”，写 runbook | 仓库 | 0.5d |
 
-合计约 **11–13 人日**，另有 8h/24h 墙钟时间。
+剩余 10 项合计约 **9–11 人日**，另有 8h/24h 墙钟时间。
 
 ## 分批执行
 
-### 第 1 批：可自动化（第 1 周）
+### 第 1 批：可自动化（已完成）
 
-AUD-02、AUD-11、PL-03、PL-08、REL-07、LIB-01。
+AUD-02、AUD-11、PL-03、PL-08、REL-07 已完成；LIB-01 仍在第 1 批。
 
 - 前四项补测试/基准，产出 `docs/reports/validation-*.md`。
 - REL-07 改 CI，先只上传 attestation/SBOM，不阻塞构建。
