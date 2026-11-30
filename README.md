@@ -24,7 +24,7 @@
 | [docs/Arch.md](docs/Arch.md) | 技术架构：crates、音频、库、IPC、插件、打包 |
 | [docs/Mvp.md](docs/Mvp.md) | MVP 范围、56 个任务、验收与门禁 |
 | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | 用户手册：导入、播放、搜索、歌词、设置、便携与诊断 |
-| [docs/reports/mvp-acceptance-matrix.md](docs/reports/mvp-acceptance-matrix.md) | 51 项 P0 验收矩阵（35✅ / 16🟡 / 0⛔） |
+| [docs/reports/mvp-acceptance-matrix.md](docs/reports/mvp-acceptance-matrix.md) | 51 项 P0 验收矩阵（36✅ / 15🟡 / 0⛔） |
 | [docs/THIRD_PARTY_LICENSES.md](docs/THIRD_PARTY_LICENSES.md) | 第三方组件与许可证 |
 | [docs/reports/](docs/reports/) | M0 验证报告与各轮审计 |
 

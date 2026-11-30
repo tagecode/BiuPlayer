@@ -1,7 +1,7 @@
 # BiuPlayer MVP 验收矩阵（51 项 P0）
 
 > 归档日期：2026-11-25（第四轮：代码类缺口闭环）
-> 复核：2026-11-26（第五轮：关闭剩余 10 个代码缺口，35✅ / 16🟡 / 0⛔）
+> 复核：2026-11-30（第六轮：v0.1.0 发布完成，关闭 REL-01，36✅ / 15🟡 / 0⛔）
 > 对应文档：`docs/Mvp.md` §3 验收口径、§7.5 发布门禁  
 > 状态口径：✅ 达标（有自动化或本地复验证据）；🟡 部分达标（代码完成或仅静态验证，仍有明确缺口）；⛔ 未达标
 
@@ -20,9 +20,9 @@
 | SET 设置 | 3 | 3 | 0 | 0 |
 | I18N 国际化 | 1 | 1 | 0 | 0 |
 | NET 隐私 | 1 | 0 | 1 | 0 |
-| REL 发布 | 9 | 3 | 6 | 0 |
+| REL 发布 | 9 | 4 | 5 | 0 |
 | QA 质量 | 4 | 4 | 0 | 0 |
-| **合计** | **51** | **35** | **16** | **0** |
+| **合计** | **51** | **36** | **15** | **0** |
 
 ## 明细
 
@@ -66,14 +66,14 @@
 | SET-06 | 关于页版本/构建/许可/检查更新 | ✅ | 关于页显示版本/os/arch/Tauri/构建 commit（`BIU_GIT_COMMIT`）、致谢、`docs/THIRD_PARTY_LICENSES.md` 外链、检查更新外链 | 许可清单为文档级，未内嵌依赖版本 |
 | I18N-01 | 三语运行时切换、无硬编码 | ✅ | React + Rust 托盘三语；启动读 `settings.language` | — |
 | NET-04 | 零遥测、默认零出站 | 🟡 | 无 http/updater 插件、无 fetch；见 `privacy-egress.md` | 未做 24h 抓包 |
-| REL-01 | v* tag 产出四平台 | 🟡 | release.yml 矩阵齐全 | 0 个 tag，未实跑 |
+| REL-01 | v* tag 产出四平台 | ✅ | `v0.1.0` 已发布；run 46425047178 四平台构建 + checksums + draft 全 success；资产 15 个 | — |
 | REL-02 | Win 绿色 zip 配置随目录 | ✅ | `portable.flag` + `paths.rs` | 文档 INSTALL 已纠偏 |
-| REL-03 | NSIS 安装/升级/卸载无残留 | 🟡 | bundle nsis：`BiuPlayer_0.1.0_x64-setup.exe` 构建通过；`scripts/nsis-smoke.ps1` 已就绪（静默安装→检查文件/快捷方式/注册表→便携启动→卸载） | 本机 `%TEMP%` ACL 异常导致安装器静默安装为空操作（详见 `docs/reports/windows-nsis-smoke.md`），需干净机执行冒烟脚本 |
+| REL-03 | NSIS 安装/升级/卸载无残留 | 🟡 | bundle nsis：`BiuPlayer_0.1.0_windows_x64-setup.exe` 构建通过；`scripts/nsis-smoke.ps1` 已就绪（静默安装→检查文件/快捷方式/注册表→便携启动→卸载） | 本机 `%TEMP%` ACL 异常导致安装器静默安装为空操作（详见 `docs/reports/windows-nsis-smoke.md`），需干净机执行冒烟脚本 |
 | REL-04 | dmg 双架构未签名可打开 | 🟡 | 矩阵含 x64/arm64 | 未真机验证 |
 | REL-05 | AppImage/deb/rpm + 22.04/24.04 | 🟡 | 三包 + CI Xvfb 冒烟 | 24.04/Wayland 未测 |
 | REL-06 | `BiuPlayer_<version>_<os>_<arch>` | ✅ | 产物统一重命名 + `pnpm check:version` | — |
 | REL-07 | SHA256SUMS + 来源证明 | 🟡 | SHA256SUMS.txt | 无 attestation |
-| REL-08 | tag→draft→人工确认→发布+CHANGELOG | 🟡 | draft + CHANGELOG 正文 + tag/版本校验 | 无实际发布演练 |
+| REL-08 | tag→draft→人工确认→发布+CHANGELOG | 🟡 | `v0.1.0` 已完成 tag→draft→人工确认→发布；正文来自 CHANGELOG | 回滚演练未做 |
 | REL-10 | CI 质量门 fmt/clippy/test/lint/typecheck/build | ✅ | ci.yml 增加 typecheck/lint/test/version | E2E 仅在 ubuntu 作业 |
 | QA-01 | 滚动日志 + 诊断包 + 脱敏 | ✅ | 按天滚动 + zip 诊断包；`Redactor` 脱敏 data/cache/log 目录、用户名、家目录（含 `/` 与 JSON 转义变体）；测试断言 zip 内无原始路径 | 无日志保留期上限 |
 | QA-02 | panic 捕获/转储/下次提示 | ✅ | `install_panic_hook` 写 `crash-<millis>.log` + `latest_crash` 横幅；新增 catch_unwind 自动化用例 | 崩溃后自动恢复播放未做 |
@@ -84,7 +84,7 @@
 
 | 门禁项 | 判定 | 说明 |
 | --- | --- | --- |
-| 51/51 P0 有验收记录 | 🟡 | 本表覆盖 51 项；16 项仍为部分达标 |
+| 51/51 P0 有验收记录 | 🟡 | 本表覆盖 51 项；15 项仍为部分达标 |
 | 7 格式 / 10 万库 / 8h 长稳 | 🟡 | 前两项有本地数据；8h 长稳脚本已备，未实跑 |
 | 三平台安装包 | ⛔ | 未打 tag、未实跑 release 矩阵 |
 | 默认零出站 / 隐私说明 | 🟡 | 静态审计 + 说明已归档，无抓包 |
