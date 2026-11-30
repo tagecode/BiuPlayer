@@ -6,8 +6,9 @@ use biu_ipc::{
     AlbumArtistDto, AlbumDto, ArtistDto, CommandError, FolderDto, GenreDto, LibraryScanDto,
     LibraryScanStatusDto, LibraryTrackDto, PlaylistDto, PlaylistItemDto, YearDto,
 };
+use biu_library::watch::{LibraryWatcher, WatchOptions};
 use biu_library::{Database, ScanControl, ScanOutcome, ScanProgress, ScanReport, TrackListItem};
-use tauri::State;
+use tauri::{Emitter, Manager, State};
 
 use crate::commands::settings::SettingsState;
 
@@ -22,6 +23,8 @@ pub struct LibraryState {
     pub db: Arc<Mutex<Option<Database>>>,
     pub database_file: PathBuf,
     pub scan: Arc<Mutex<ScanSession>>,
+    pub watch: Arc<Mutex<Option<LibraryWatcher>>>,
+    app: Arc<Mutex<Option<tauri::AppHandle>>>,
 }
 
 impl LibraryState {
@@ -30,7 +33,108 @@ impl LibraryState {
             db: Arc::new(Mutex::new(db)),
             database_file,
             scan: Arc::new(Mutex::new(ScanSession::default())),
+            watch: Arc::new(Mutex::new(None)),
+            app: Arc::new(Mutex::new(None)),
         }
+    }
+
+    /// Remembers the app handle used to emit change events. Called once from
+    /// `setup`; until then watches are not started (and tests stay headless).
+    pub fn attach_app(&self, app: tauri::AppHandle) {
+        *self
+            .app
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(app);
+    }
+
+    /// Rebuilds the filesystem watcher for the folders currently in the
+    /// library. The previous watcher is stopped before the new one starts so
+    /// removed folders are not watched anymore.
+    pub fn restart_watch(&self) {
+        let app = self
+            .app
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        let Some(app) = app else {
+            return;
+        };
+        restart_watch(&self.db, &self.database_file, &self.watch, &app);
+    }
+}
+
+fn restart_watch(
+    db: &Arc<Mutex<Option<Database>>>,
+    database_file: &Path,
+    watch: &Mutex<Option<LibraryWatcher>>,
+    app: &tauri::AppHandle,
+) {
+    let (enabled, excludes) = app
+        .try_state::<SettingsState>()
+        .and_then(|state| {
+            state.settings.lock().ok().map(|settings| {
+                (
+                    settings.library.watch,
+                    settings.library.exclude_globs.clone(),
+                )
+            })
+        })
+        .unwrap_or((true, Vec::new()));
+
+    let mut slot = watch
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    *slot = None;
+    if !enabled {
+        return;
+    }
+
+    let roots = {
+        let guard = db.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        let Some(database) = guard.as_ref() else {
+            return;
+        };
+        match database.list_folders() {
+            Ok(folders) => folders
+                .into_iter()
+                .map(|(_, path, _)| PathBuf::from(path))
+                .filter(|root| root.is_dir())
+                .collect::<Vec<_>>(),
+            Err(err) => {
+                tracing::warn!(error = %err, "cannot list folders for watching");
+                return;
+            }
+        }
+    };
+    if roots.is_empty() {
+        return;
+    }
+
+    let handle = app.clone();
+    let callback: biu_library::WatchCallback = Arc::new(move |report| {
+        let payload = serde_json::json!({
+            "added": report.added,
+            "updated": report.updated,
+            "removed": report.removed,
+        });
+        if let Err(err) = handle.emit("library:changed", payload) {
+            tracing::warn!(error = %err, "cannot emit library change event");
+        }
+    });
+
+    let cover_dir = database_file.parent().map(|parent| parent.join("covers"));
+    match LibraryWatcher::start(
+        database_file.to_path_buf(),
+        cover_dir,
+        roots,
+        WatchOptions {
+            excludes,
+            ..WatchOptions::default()
+        },
+        Some(callback),
+    ) {
+        Ok(watcher) => *slot = Some(watcher),
+        Err(err) => tracing::warn!(error = %err, "cannot start library watcher"),
     }
 }
 
@@ -79,19 +183,24 @@ pub fn library_add_folder(
     let root = canonical_folder(&path)?;
 
     let mut guard = lock_db(&state);
-    let database = guard
-        .as_mut()
-        .ok_or_else(|| CommandError::internal("library database is not open"))?;
-    let folder_id = database
-        .add_folder(&root)
-        .map_err(|err| CommandError::internal(err.to_string()))?;
-    let report = database
-        .scan_folder(folder_id, &root)
-        .map_err(|err| CommandError::internal(err.to_string()))?;
-    let total = database
-        .track_count()
-        .map_err(|err| CommandError::internal(err.to_string()))?;
-    Ok(scan_dto(report, total as f64))
+    let outcome = (|| -> Result<LibraryScanDto, CommandError> {
+        let database = guard
+            .as_mut()
+            .ok_or_else(|| CommandError::internal("library database is not open"))?;
+        let folder_id = database
+            .add_folder(&root)
+            .map_err(|err| CommandError::internal(err.to_string()))?;
+        let report = database
+            .scan_folder(folder_id, &root)
+            .map_err(|err| CommandError::internal(err.to_string()))?;
+        let total = database
+            .track_count()
+            .map_err(|err| CommandError::internal(err.to_string()))?;
+        Ok(scan_dto(report, total as f64))
+    })();
+    drop(guard);
+    state.restart_watch();
+    outcome
 }
 
 #[tauri::command]
@@ -106,22 +215,27 @@ pub fn library_import_files(
         ));
     }
     let mut guard = lock_db(&state);
-    let database = guard
-        .as_mut()
-        .ok_or_else(|| CommandError::internal("library database is not open"))?;
-    let mut imported = 0.0f64;
-    for raw in paths {
-        let path = Path::new(&raw);
-        if !path.is_file() {
-            tracing::warn!(path = %raw, "skipped import: not a file");
-            continue;
+    let outcome = (|| -> Result<f64, CommandError> {
+        let database = guard
+            .as_mut()
+            .ok_or_else(|| CommandError::internal("library database is not open"))?;
+        let mut imported = 0.0f64;
+        for raw in paths {
+            let path = Path::new(&raw);
+            if !path.is_file() {
+                tracing::warn!(path = %raw, "skipped import: not a file");
+                continue;
+            }
+            match database.import_file(path) {
+                Ok(_) => imported += 1.0,
+                Err(err) => tracing::warn!(path = %raw, error = %err, "failed to import file"),
+            }
         }
-        match database.import_file(path) {
-            Ok(_) => imported += 1.0,
-            Err(err) => tracing::warn!(path = %raw, error = %err, "failed to import file"),
-        }
-    }
-    Ok(imported)
+        Ok(imported)
+    })();
+    drop(guard);
+    state.restart_watch();
+    outcome
 }
 
 fn begin_scan(
@@ -160,6 +274,10 @@ fn begin_scan(
 
     let database_file = state.database_file.clone();
     let session = state.scan.clone();
+    let db_slot = state.db.clone();
+    let watch_slot = state.watch.clone();
+    let watch_file = state.database_file.clone();
+    let app_slot = state.app.clone();
     std::thread::spawn(move || {
         let mut files_seen = 0u64;
         let mut inserted = 0u64;
@@ -232,6 +350,17 @@ fn begin_scan(
         session.status.error = failure;
         session.control = None;
         session.progress = None;
+        drop(session);
+
+        // The scan connection is closed by now; pick up folders added by the
+        // scan so the watcher covers them too.
+        let app = app_slot
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone();
+        if let Some(app) = app {
+            restart_watch(&db_slot, &watch_file, &watch_slot, &app);
+        }
     });
 
     Ok(status)
@@ -278,17 +407,23 @@ pub fn library_scan_start_many(
 #[tauri::command]
 #[specta::specta]
 pub fn library_remove_folder(id: f64, state: State<'_, LibraryState>) -> Result<(), CommandError> {
-    let guard = lock_db(&state);
-    let Some(database) = guard.as_ref() else {
-        return Err(CommandError::internal("library database is not open"));
-    };
-    if !database
-        .remove_folder(id as i64)
-        .map_err(|err| CommandError::internal(err.to_string()))?
-    {
-        return Err(CommandError::invalid_argument("folder not found"));
+    let outcome = (|| -> Result<(), CommandError> {
+        let guard = lock_db(&state);
+        let Some(database) = guard.as_ref() else {
+            return Err(CommandError::internal("library database is not open"));
+        };
+        if !database
+            .remove_folder(id as i64)
+            .map_err(|err| CommandError::internal(err.to_string()))?
+        {
+            return Err(CommandError::invalid_argument("folder not found"));
+        }
+        Ok(())
+    })();
+    if outcome.is_ok() {
+        state.restart_watch();
     }
-    Ok(())
+    outcome
 }
 
 #[tauri::command]

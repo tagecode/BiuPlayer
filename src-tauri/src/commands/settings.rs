@@ -2,7 +2,7 @@ use std::sync::Mutex;
 
 use biu_core::Settings;
 use serde::{Deserialize, Serialize};
-use tauri::{Emitter, State};
+use tauri::{Emitter, Manager, State};
 
 use biu_ipc::CommandError;
 
@@ -113,6 +113,7 @@ pub fn settings_update(
     state: State<'_, SettingsState>,
 ) -> Result<SettingsDto, CommandError> {
     let language_changed = patch.language.is_some();
+    let excludes_changed = patch.library_excludes.is_some();
     let mut guard = state.settings.lock().unwrap();
     let settings = &mut *guard;
 
@@ -237,6 +238,14 @@ pub fn settings_update(
         crate::tray::apply_language(&app, &settings.general.language);
     }
     let dto = SettingsDto::from(&*settings);
+    drop(guard);
+
+    if excludes_changed {
+        if let Some(library) = app.try_state::<crate::commands::library::LibraryState>() {
+            library.restart_watch();
+        }
+    }
+
     let _ = app.emit("settings:changed", ());
     Ok(dto)
 }

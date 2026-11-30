@@ -213,6 +213,10 @@ pub fn run() {
                 library,
                 database_file.clone(),
             ));
+            if let Some(library_state) = app.try_state::<commands::library::LibraryState>() {
+                library_state.attach_app(app.handle().clone());
+                library_state.restart_watch();
+            }
             commands::player::restore_last_session(app.handle());
             commands::player::spawn_player_events(app.handle().clone());
             if let Err(err) = tray::setup_tray(app.handle()) {

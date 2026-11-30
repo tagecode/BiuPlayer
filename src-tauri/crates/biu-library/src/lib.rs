@@ -1,7 +1,6 @@
-use std::path::Path;
+use std::collections::{BTreeSet, HashMap};
+use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
-
-use std::collections::HashMap;
 
 use lofty::file::{AudioFile, TaggedFileExt};
 use lofty::tag::Accessor;
@@ -9,6 +8,9 @@ use pinyin::ToPinyin;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use walkdir::WalkDir;
+
+pub mod watch;
+pub use watch::{LibraryWatcher, WatchCallback, WatchOptions};
 
 pub const SCHEMA_VERSION: i64 = 5;
 
@@ -120,6 +122,21 @@ impl ScanOutcome {
         match self {
             Self::Completed(report) | Self::Paused(report) | Self::Cancelled(report) => report,
         }
+    }
+}
+
+/// Incremental changes applied to the library in response to filesystem events.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct WatchReport {
+    pub added: u64,
+    pub updated: u64,
+    pub removed: u64,
+    pub skipped: u64,
+}
+
+impl WatchReport {
+    pub fn is_empty(&self) -> bool {
+        self.added == 0 && self.updated == 0 && self.removed == 0
     }
 }
 
@@ -443,6 +460,70 @@ fn is_excluded_path(path: &Path, root: &Path, excludes: &[String]) -> bool {
     false
 }
 
+/// Returns `true` for dot-prefixed entries and, on Windows, for entries that
+/// carry the `FILE_ATTRIBUTE_HIDDEN` attribute.
+fn is_hidden(path: &Path) -> bool {
+    if path
+        .file_name()
+        .and_then(|value| value.to_str())
+        .is_some_and(|name| name.starts_with('.'))
+    {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_HIDDEN: u32 = 0x2;
+        if let Ok(metadata) = std::fs::symlink_metadata(path) {
+            return metadata.file_attributes() & FILE_ATTRIBUTE_HIDDEN != 0;
+        }
+    }
+    false
+}
+
+/// Like [`is_hidden`], but also reports entries created inside a hidden
+/// directory underneath `root` (watcher events name the file, not its parents).
+fn is_hidden_within(path: &Path, root: &Path) -> bool {
+    if is_hidden(path) {
+        return true;
+    }
+    let mut current = path.parent();
+    while let Some(dir) = current {
+        if dir == root || !dir.starts_with(root) {
+            break;
+        }
+        if is_hidden(dir) {
+            return true;
+        }
+        current = dir.parent();
+    }
+    false
+}
+
+/// Extensions the library indexes, independent of file casing.
+fn is_audio_extension(path: &Path) -> bool {
+    path.extension()
+        .and_then(|value| value.to_str())
+        .map(|value| value.to_ascii_lowercase())
+        .is_some_and(|ext| {
+            matches!(
+                ext.as_str(),
+                "mp3"
+                    | "flac"
+                    | "wav"
+                    | "wave"
+                    | "m4a"
+                    | "mp4"
+                    | "aac"
+                    | "ogg"
+                    | "oga"
+                    | "aif"
+                    | "aiff"
+                    | "aifc"
+            )
+        })
+}
+
 impl Database {
     pub fn open(path: impl AsRef<Path>) -> Result<Self, LibraryError> {
         let path = path.as_ref();
@@ -702,10 +783,23 @@ impl Database {
         Ok(())
     }
 
-    /// Indexes a single audio file without walking its directory.
+    /// Indexes a single audio file, registering its parent directory as a
+    /// library folder when needed.
     ///
     /// Returns `true` when the file was new to the library.
     pub fn import_file(&mut self, path: &Path) -> Result<bool, LibraryError> {
+        let path = path.canonicalize()?;
+        let parent = path.parent().ok_or_else(|| {
+            LibraryError::InvalidArgument("audio file has no parent directory".into())
+        })?;
+        let folder_id = self.add_folder(parent)?;
+        self.import_file_into(folder_id, &path)
+    }
+
+    /// Indexes a single audio file under an existing library folder.
+    ///
+    /// Returns `true` when the file was new to the library.
+    pub fn import_file_into(&mut self, folder_id: i64, path: &Path) -> Result<bool, LibraryError> {
         let path = path.canonicalize()?;
         let path_string = path.display().to_string();
         let metadata = std::fs::metadata(&path)?;
@@ -721,10 +815,6 @@ impl Database {
             .and_then(|v| v.to_str())
             .unwrap_or("")
             .to_ascii_lowercase();
-        let parent = path.parent().ok_or_else(|| {
-            LibraryError::InvalidArgument("audio file has no parent directory".into())
-        })?;
-        let folder_id = self.add_folder(parent)?;
         let cover_dir = self.cover_dir.clone();
         let tags = read_tags(&path);
         let title = tags
@@ -854,6 +944,173 @@ impl Database {
         Ok(!exists)
     }
 
+    /// Candidate database spellings for `path`: the path as reported by the
+    /// watcher, its canonical form (parent resolved, file name joined), and the
+    /// verbatim (`\\?\`) form of both. Windows events arrive in plain form while
+    /// [`Database::import_file_into`] stores the canonicalized path.
+    fn path_variants(path: &Path) -> Vec<String> {
+        let mut variants = vec![path.display().to_string()];
+        if let (Some(parent), Some(name)) = (path.parent(), path.file_name()) {
+            if let Ok(canonical) = parent.canonicalize() {
+                let joined = canonical.join(name).display().to_string();
+                if !variants.contains(&joined) {
+                    variants.push(joined);
+                }
+            }
+        }
+        for candidate in variants.clone() {
+            if let Some(plain) = candidate.strip_prefix(r"\\?\") {
+                variants.push(plain.to_string());
+            } else if candidate.starts_with(r"\\") {
+                variants.push(format!(r"\\?\{candidate}"));
+            }
+        }
+        variants.sort();
+        variants.dedup();
+        variants
+    }
+
+    /// Removes the track indexed for `path`, if any. Returns `true` when a row
+    /// was deleted.
+    pub fn remove_track(&self, path: &Path) -> Result<bool, LibraryError> {
+        for target in Self::path_variants(path) {
+            let mut removed = self
+                .conn
+                .execute("DELETE FROM tracks WHERE path = ?1", params![target])?;
+            #[cfg(windows)]
+            if removed == 0 {
+                removed = self.conn.execute(
+                    "DELETE FROM tracks WHERE path = ?1 COLLATE NOCASE",
+                    params![target],
+                )?;
+            }
+            if removed > 0 {
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// Removes every track whose path is `prefix` or lives underneath it.
+    pub fn remove_tracks_under(&self, prefix: &Path) -> Result<usize, LibraryError> {
+        let mut removed = 0;
+        for exact in Self::path_variants(prefix) {
+            let mut base = exact.clone();
+            if !base.ends_with(std::path::MAIN_SEPARATOR) {
+                base.push(std::path::MAIN_SEPARATOR);
+            }
+            #[cfg(windows)]
+            let count = self.conn.execute(
+                "DELETE FROM tracks
+                  WHERE path = ?1 COLLATE NOCASE
+                     OR lower(substr(path, 1, length(?2))) = lower(?2)",
+                params![exact, base],
+            )?;
+            #[cfg(not(windows))]
+            let count = self.conn.execute(
+                "DELETE FROM tracks
+                  WHERE path = ?1
+                     OR substr(path, 1, length(?2)) = ?2",
+                params![exact, base],
+            )?;
+            removed += count;
+        }
+        Ok(removed)
+    }
+
+    /// Applies a batch of filesystem changes discovered under `root`.
+    ///
+    /// Existing directories are walked (honoring `excludes` and hidden
+    /// entries), existing audio files are indexed or updated, and missing
+    /// paths are removed from the database. Returns per-batch counters so the
+    /// watcher can report what actually changed.
+    pub fn apply_watch_changes(
+        &mut self,
+        folder_id: i64,
+        root: &Path,
+        excludes: &[String],
+        paths: &[PathBuf],
+    ) -> Result<WatchReport, LibraryError> {
+        let mut report = WatchReport::default();
+        let mut upserts: BTreeSet<PathBuf> = BTreeSet::new();
+        let mut deleted_files: BTreeSet<PathBuf> = BTreeSet::new();
+        let mut deleted_roots: Vec<PathBuf> = Vec::new();
+
+        for path in paths {
+            match std::fs::symlink_metadata(path) {
+                Ok(metadata) => {
+                    if metadata.is_dir() {
+                        if is_hidden_within(path, root) || is_excluded_path(path, root, excludes) {
+                            report.skipped += 1;
+                            continue;
+                        }
+                        let walker = WalkDir::new(path)
+                            .follow_links(false)
+                            .into_iter()
+                            .filter_entry(|entry| {
+                                entry.depth() == 0
+                                    || !(is_hidden(entry.path())
+                                        || is_excluded_path(entry.path(), root, excludes))
+                            });
+                        for entry in walker {
+                            let entry = match entry {
+                                Ok(entry) => entry,
+                                Err(_) => {
+                                    report.skipped += 1;
+                                    continue;
+                                }
+                            };
+                            if entry.file_type().is_file() && is_audio_extension(entry.path()) {
+                                upserts.insert(entry.path().to_path_buf());
+                            }
+                        }
+                    } else if metadata.is_file() {
+                        if is_hidden_within(path, root)
+                            || is_excluded_path(path, root, excludes)
+                            || !is_audio_extension(path)
+                        {
+                            report.skipped += 1;
+                        } else {
+                            upserts.insert(path.clone());
+                        }
+                    } else {
+                        report.skipped += 1;
+                    }
+                }
+                Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                    if deleted_roots.iter().any(|dir| path.starts_with(dir)) {
+                        continue;
+                    }
+                    if is_audio_extension(path) {
+                        deleted_files.insert(path.clone());
+                    } else {
+                        deleted_roots.push(path.clone());
+                    }
+                }
+                Err(_) => report.skipped += 1,
+            }
+        }
+
+        for path in deleted_files {
+            if self.remove_track(&path)? {
+                report.removed += 1;
+            } else {
+                report.skipped += 1;
+            }
+        }
+        for path in deleted_roots {
+            report.removed += self.remove_tracks_under(&path)? as u64;
+        }
+        for path in upserts {
+            if self.import_file_into(folder_id, &path)? {
+                report.added += 1;
+            } else {
+                report.updated += 1;
+            }
+        }
+        Ok(report)
+    }
+
     pub fn add_folder(&self, path: &Path) -> Result<i64, LibraryError> {
         let path = path.canonicalize()?;
         self.conn.execute(
@@ -961,7 +1218,8 @@ impl Database {
             .follow_links(false)
             .into_iter()
             .filter_entry(|entry| {
-                entry.depth() == 0 || !is_excluded_path(entry.path(), root, excludes)
+                entry.depth() == 0
+                    || !(is_hidden(entry.path()) || is_excluded_path(entry.path(), root, excludes))
             });
         for entry in filtered {
             let entry = match entry {
@@ -975,28 +1233,14 @@ impl Database {
                 continue;
             }
             let path = entry.path();
+            if !is_audio_extension(path) {
+                continue;
+            }
             let ext = path
                 .extension()
                 .and_then(|v| v.to_str())
                 .unwrap_or("")
                 .to_ascii_lowercase();
-            if !matches!(
-                ext.as_str(),
-                "mp3"
-                    | "flac"
-                    | "wav"
-                    | "wave"
-                    | "m4a"
-                    | "mp4"
-                    | "aac"
-                    | "ogg"
-                    | "oga"
-                    | "aif"
-                    | "aiff"
-                    | "aifc"
-            ) {
-                continue;
-            }
             let path_string = path.display().to_string();
             if resuming {
                 if resume_from.as_deref() == Some(path_string.as_str()) {
