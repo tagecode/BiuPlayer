@@ -43,20 +43,20 @@ rm -rf ~/Library/Logs/com.tagecode.biuplayer
 ### AppImage
 
 ```bash
-chmod +x BiuPlayer_0.1.0_amd64.AppImage
-./BiuPlayer_0.1.0_amd64.AppImage
+chmod +x BiuPlayer_0.1.0_linux_x64.AppImage
+./BiuPlayer_0.1.0_linux_x64.AppImage
 ```
 
 需要 FUSE2；没有 FUSE 时：
 
 ```bash
-./BiuPlayer_0.1.0_amd64.AppImage --appimage-extract-and-run
+./BiuPlayer_0.1.0_linux_x64.AppImage --appimage-extract-and-run
 ```
 
 ### deb
 
 ```bash
-sudo apt install ./BiuPlayer_0.1.0_amd64.deb
+sudo apt install ./BiuPlayer_0.1.0_linux_x64.deb
 ```
 
 卸载：`sudo apt remove biuplayer`。
