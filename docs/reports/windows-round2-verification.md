@@ -1,0 +1,123 @@
+# Windows 第二轮复验：NSIS 安装包、播放 CPU、零出站、便携拷贝
+
+日期：2026-12-01  
+环境：Windows 10 专业版 10.0.19045（x64，DESKTOP-JVKHM19）、Rust 1.99.1、Node v24.9.0、pnpm 10.11.0  
+代码：`main` @ `257437f`（工作树干净）；应用二进制 `cargo build -p biuplayer --release` 产物（20,649,472 字节，2026-12-01 20:32）  
+关联：[mvp-acceptance-matrix.md](mvp-acceptance-matrix.md)、[remaining-validation-plan.md](remaining-validation-plan.md)、[windows-nsis-smoke.md](windows-nsis-smoke.md)
+
+本轮只补证据，不改变矩阵状态：REL-03、UI-15、NET-04、SYS-10 仍为 🟡，但缺口范围已收窄。
+
+## 1. REL-03：NSIS 安装 / 卸载（本机，11/11 通过）
+
+### 根因更正
+
+2026-11-27 的记录把安装器静默安装失败归因于“宿主 `%TEMP%` ACL 异常”，该结论不成立。真实原因是当前会话的沙箱限制：**可执行映像位于工作区（`D:\project\BiuPlayer`）下时，进程只能写工作区内的路径**。NSIS 安装器解压临时文件、静默安装空操作均由该限制导致（把安装包和安装目录放到工作区外后，同样的脚本一次通过）。
+
+### 复验命令
+
+```powershell
+Copy-Item src-tauri\target\release\bundle\nsis\BiuPlayer_0.1.0_x64-setup.exe D:\biu-nsis\
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nsis-smoke.ps1 `
+  -Installer D:\biu-nsis\BiuPlayer_0.1.0_x64-setup.exe -InstallDir D:\biu-nsis\install
+# nsis smoke: 11 checks passed
+```
+
+### 结果
+
+| 检查 | 结果 |
+| --- | --- |
+| 静默安装退出码 | 0 |
+| `BiuPlayer.exe` / `uninstall.exe` | 已安装 |
+| 开始菜单快捷方式 | `%APPDATA%\Microsoft\Windows\Start Menu\Programs\BiuPlayer.lnk` 已创建 |
+| `HKCU\...\Uninstall\BiuPlayer` | 已创建 |
+| 安装后启动 | 进程存活，便携日志写入 `D:\biu-nsis\install\data\logs\biu.log.2026-12-01` |
+| 静默卸载退出码 | 0 |
+| 卸载后 exe / 快捷方式 / 注册表键 | 全部移除 |
+
+安装前本机没有 BiuPlayer 快捷方式与卸载注册表键（`%APPDATA%\BiuPlayer`、`%LOCALAPPDATA%\BiuPlayer` 为历史开发数据，安装实例使用 `portable.flag`，不写这两处）。日志：`D:\biu-nsis\smoke.log`。
+
+### 仍未覆盖
+
+- **升级安装**：只有 0.1.0 产物，没有 0.1.1 安装包可覆盖测试。
+- **干净机**：本机已装 WebView2、已有历史开发数据；未验证“无 WebView2/全新用户”的安装路径。
+- 系统级（`perMachine`）安装未测试。
+
+## 2. UI-15：播放 CPU 与内存（18 分钟采样）
+
+### 方法
+
+1. `cargo build -p biuplayer --release` 构建 release 二进制，复制到 `D:\biu-soak\app` 并写 `portable.flag`；
+2. 首次启动创建便携库，向 `folders` 写入 `D:\biu-soak\music`，再放入 4 个音频（含 10 分钟 22.05kHz 正弦 WAV）；
+3. 启动应用，在媒体库点击第一首（`long-10min`）开始播放；
+4. 每 30 秒采样一次工作集/私有内存/CPU/线程/句柄/响应状态。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\soak.ps1 `
+  -Hours 0.3 -IntervalSeconds 30 -ProcessName biuplayer -OutFile D:\biu-soak\soak.csv
+# samples=36 avg_cpu=0.6% max_cpu=1% max_working_set=47.8MB unresponsive=0
+```
+
+原始数据：[soak-2026-12-01.csv](assets/ui15/soak-2026-12-01.csv)。截图：[playing-long-wav.png](assets/ui15/playing-long-wav.png)。
+
+### 结果
+
+| 窗口 | 样本数 | CPU 均值 | CPU 峰值 | 工作集 | 私有内存 |
+| --- | ---: | ---: | ---: | --- | --- |
+| 连续播放 10 分钟（20:39:41–20:49:19） | 20 | 0.65% | 1.0% | 46.4MB 全程持平 | 19.6 → 19.5MB |
+| 全程 18 分钟（含播放结束后的空闲） | 36 | 0.62% | 1.0% | 46.4 → 47.7MB | 19.6 → 20.4MB |
+
+- 无未响应样本；进程从 20:33:48 持续运行到 21:00 采样结束（约 26 分钟），无 `crash-*.log`、无崩溃转储。
+- 播放 10 分钟期间工作集完全持平，符合“无持续增长”的预期。
+
+### 仍未覆盖
+
+- 目标中的 **8h 长稳**未跑（本轮只有 18 分钟）。
+- 负载为单文件解码 + 空闲 UI，未叠加滚动/扫描/歌词动画等混合负载。
+- 音频内容为正弦波，不代表真实音乐解码复杂度。
+
+## 3. NET-04：零出站（18 分钟采样）
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File D:\biu-soak\net-sample.ps1 -Minutes 18 -IntervalSeconds 30
+# net samples=36
+```
+
+| 指标 | 结果 |
+| --- | --- |
+| TCP Established（36 次采样） | 0 |
+| TCP Listen（36 次采样） | 0 |
+| 空闲时 UDP 端点 | 0 |
+| 外部地址记录 | 无 |
+
+原始数据：[net-2026-12-01.csv](assets/ui15/net-2026-12-01.csv)。静态侧（无 http/updater 插件、无 `fetch`）见 `privacy-egress.md`。
+
+### 仍未覆盖
+
+- **24h 抓包**未做；本轮仅 18 分钟、仅覆盖“播放 + 空闲”，未覆盖扫描/设置变更等场景。
+- 未保留 pcap，仅进程级连接快照。
+
+## 4. SYS-10：便携目录拷贝（同机）
+
+```powershell
+Stop-Process -Name biuplayer -Force
+Copy-Item D:\biu-soak\app D:\biu-soak2\app -Recurse
+Start-Process D:\biu-soak2\app\biuplayer.exe
+```
+
+启动日志与结果：
+
+- `application paths resolved portable=true data_dir=D:\biu-soak2\app\data`；
+- 库中 4 首曲目全部可见，`restored previous playback ... position_ms=21470`。
+
+**发现**：曲目 `path` 存的是绝对路径（`\\?\D:\biu-soak\music\...`）。便携目录拷到另一台机器后，若目标机没有相同绝对路径，曲目会全部失效，需要重新扫描；因此“便携”目前保证的是设置/库文件随目录走，不保证媒体文件路径可迁移。
+
+### 仍未覆盖
+
+- 没有第二台机器/干净用户，跨机实测未做。
+
+## 结论
+
+- REL-03 的“本机安装器空操作”已澄清并复验通过（11/11），但升级与干净机仍是缺口，保持 🟡。
+- UI-15 拿到了连续播放 CPU（均值 0.65%）与内存持平数据，8h 长稳仍缺，保持 🟡。
+- NET-04 拿到 18 分钟零 TCP/UDP 出站快照，24h 抓包仍缺，保持 🟡。
+- SYS-10 同机拷贝可用，但曲目绝对路径限制了真正的跨机迁移，保持 🟡。

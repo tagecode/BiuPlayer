@@ -4,7 +4,7 @@
 > 日期：2026-11-30（更新 2026-12-01）  
 > 关联：[mvp-acceptance-matrix.md](mvp-acceptance-matrix.md)、[Mvp.md](../Mvp.md) §7.5
 >
-> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。本文件保留剩余 8 项及后续批次。
+> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。2026-12-01 第二轮本地复验补齐 REL-03 安装/卸载、UI-15 播放 CPU、NET-04 短时零出站、SYS-10 同机拷贝证据（见 [windows-round2-verification.md](windows-round2-verification.md)），四项仍未关闭。本文件保留剩余 8 项及后续批次。
 
 ## 结论
 
@@ -22,10 +22,10 @@
 | --- | --- | --- | --- | ---: |
 | AUD-04 | USB 声卡真机拔插 | 播放中拔出 USB DAC，断言 ≤2s 回退默认设备并恢复位置；再插回验证 | USB DAC + Win/macOS | 0.5d |
 | UI-08 | 双屏 150% | 双显示器 150% 缩放，验证位置/尺寸恢复、无越界；记录截图 | 双屏环境 | 0.5d |
-| UI-15 | 播放 CPU ≤3%、8h 长稳 | 启动 `scripts/soak.ps1 -Hours 8`，采样 CPU/RSS/句柄/播放错误 | Win 真机 + 音频 | 1d + 8h |
-| SYS-10 | 便携跨机恢复 | 便携目录拷到另一台机器/干净用户，验证设置、库、播放列表、相对路径 | 第二台机器/VM | 0.5d |
-| NET-04 | 24h 零出站 | 空闲/播放/扫描各场景跑 24h 抓包，确认无外部连接；保留 pcap 摘要 | 本机 + 24h | 0.5d + 24h |
-| REL-03 | 干净机 NSIS 安装/升级/卸载 | 干净 Win VM 跑 `scripts/nsis-smoke.ps1`，检查文件/快捷方式/注册表/卸载残留 | 干净 Win VM | 1d |
+| UI-15 | 8h 长稳 + 混合负载 | 已补 18 分钟采样（播放 CPU 均值 0.65%、内存持平）；仍需启动 `scripts/soak.ps1 -Hours 8` 并叠加扫描/滚动 | Win 真机 + 音频 | 1d + 8h |
+| SYS-10 | 便携跨机恢复 | 已补同机拷贝（库/设置随目录、恢复播放位置）；仍需第二台机器，并记录绝对路径失效后的重扫步骤 | 第二台机器/VM | 0.5d |
+| NET-04 | 24h 零出站 | 已补 18 分钟 TCP/UDP 采样（0 出站）；仍需空闲/播放/扫描各场景 24h 抓包并保留 pcap 摘要 | 本机 + 24h | 0.5d + 24h |
+| REL-03 | 干净机 NSIS 安装/升级/卸载 | 本机已复验安装/卸载 11/11 无残留（安装包与目录置于工作区外）；仍需干净 Win VM + 0.1.1 产物验证升级 | 干净 Win VM | 1d |
 | REL-04 | dmg 双架构真机 | Intel 与 Apple Silicon 各打开一次，验证 Gatekeeper 绕过与启动 | 两台 Mac/VM | 0.5d |
 | REL-05 | Ubuntu 24.04/Wayland | 24.04 Wayland 启动、播放、扫描、截图；记录 WebKitGTK 版本 | Ubuntu 24.04 VM | 1d |
 
@@ -40,6 +40,15 @@ AUD-02、AUD-11、PL-03、PL-08、REL-07 已完成；LIB-01 于 2026-12-01 完�
 - 前四项补测试/基准，产出 `docs/reports/validation-*.md`。
 - REL-07 改 CI，先只上传 attestation/SBOM，不阻塞构建。
 - LIB-01 作为独立代码改动提交，未与纯测试改动混杂；代码随 `0.1.1` 发布。
+
+### 第二轮本地复验（2026-12-01，未关闭任何项）
+
+在同一台 Windows 机器上补齐四类可复现证据（[windows-round2-verification.md](windows-round2-verification.md)）：
+
+- REL-03：安装包与安装目录放到工作区外后，`scripts/nsis-smoke.ps1` 11/11 通过，卸载无目录/快捷方式/注册表残留；同时更正了初版“宿主 `%TEMP%` ACL 异常”的错误归因。
+- UI-15：release 版连续播放 10 分钟，CPU 均值 0.65%/峰值 1.0%，工作集 46.4MB 持平，18 分钟无未响应。
+- NET-04：播放+空闲 18 分钟，36 次采样 TCP Established/Listen 均为 0，UDP 端点 0。
+- SYS-10：便携目录同机拷贝后可启动并载入曲目；发现曲目路径为绝对路径，跨机需重扫。
 
 ### 第 2 批：环境/硬件（第 2 周）
 

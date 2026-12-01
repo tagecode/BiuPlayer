@@ -3,6 +3,7 @@
 > 归档日期：2026-11-25（第四轮：代码类缺口闭环）
 > 复核：2026-11-30（第七轮：关闭 AUD-02/11、PL-03/08、REL-07，41✅ / 10🟡 / 0⛔）
 > 复核：2026-12-01（第九轮：关闭 REL-08，43✅ / 8🟡 / 0⛔）
+> 复核：2026-12-01（第十轮：REL-03/UI-15/NET-04/SYS-10 补证据，状态不变）
 > 对应文档：`docs/Mvp.md` §3 验收口径、§7.5 发布门禁  
 > 状态口径：✅ 达标（有自动化或本地复验证据）；🟡 部分达标（代码完成或仅静态验证，仍有明确缺口）；⛔ 未达标
 
@@ -56,9 +57,9 @@
 | UI-08 | 无边框/置顶/透明度/尺寸记忆 | 🟡 | frameless/置顶/原生透明度；`restore_saved_position` 补位置恢复，单屏实测见 `docs/reports/ui-08-single-screen.md` | 双屏 150% 未测 |
 | UI-09 | 托盘菜单/关闭到托盘/状态同步 | ✅ | `tray.rs` 六项菜单 + tooltip 同步 + 三语 | — |
 | UI-12 | 文件/文件夹拖放 + 高亮 | ✅ | `onDragDropEvent` + `.drop-overlay`；多目录一次 `libraryScanStartMany` | — |
-| UI-15 | 动画 60fps、CPU ≤3% | 🟡 | `pnpm test:perf`（生产构建、10 万行）：滚动 60fps、DOM 行数 <80 | 播放 CPU ≤3% 与 8h 长稳需真机音频与时间，尚无数据 |
+| UI-15 | 动画 60fps、CPU ≤3% | 🟡 | `pnpm test:perf`（生产构建、10 万行）：滚动 60fps、DOM 行数 <80；release 版连续播放 10 分钟 20 次采样：CPU 均值 0.65%、峰值 1.0%、工作集 46.4MB 持平，18 分钟无未响应/崩溃，见 [windows-round2-verification.md](windows-round2-verification.md) §2 | 8h 长稳未跑；未叠加扫描/滚动混合负载；音频为正弦波 |
 | SYS-02 | 单实例 + 参数转交 | ✅ | single-instance 插件 + `startupArgs` | — |
-| SYS-10 | 便携模式 + 拷机恢复 | 🟡 | 设置 → 数据可勾选便携模式（`portable_flag_set` 写/删 `portable.flag`），并显示当前数据目录 | 跨机拷贝恢复未实测 |
+| SYS-10 | 便携模式 + 拷机恢复 | 🟡 | 设置 → 数据可勾选便携模式（`portable_flag_set` 写/删 `portable.flag`），并显示当前数据目录；便携目录同机拷贝后启动可载入 4 首曲目并恢复播放位置（[windows-round2-verification.md](windows-round2-verification.md) §4） | 跨机未实测；曲目 `path` 为绝对路径，目标机路径不同需重扫 |
 | DATA-01 | 三平台目录 + 卸载不删音乐 | ✅ | `paths.rs` + 单测 | — |
 | DATA-02 | settings 原子写 + 损坏备份 .bak | ✅ | `replace_file` + `settings.json.bak` + 单测 | — |
 | DATA-03 | 迁移 + 回滚 + 迁移前备份 | ✅ | 各版本事务 + `library.db.bak` + 4 测试；打开失败自动从 `.bak` 还原（`SchemaTooNew` 除外） | 还原为整库覆盖，非增量修复 |
@@ -66,10 +67,10 @@
 | SET-02 | 主题/音量/设备即时生效 | ✅ | 即时 `applyTheme`/`settingsUpdate` | — |
 | SET-06 | 关于页版本/构建/许可/检查更新 | ✅ | 关于页显示版本/os/arch/Tauri/构建 commit（`BIU_GIT_COMMIT`）、致谢、`docs/THIRD_PARTY_LICENSES.md` 外链、检查更新外链 | 许可清单为文档级，未内嵌依赖版本 |
 | I18N-01 | 三语运行时切换、无硬编码 | ✅ | React + Rust 托盘三语；启动读 `settings.language` | — |
-| NET-04 | 零遥测、默认零出站 | 🟡 | 无 http/updater 插件、无 fetch；见 `privacy-egress.md` | 未做 24h 抓包 |
+| NET-04 | 零遥测、默认零出站 | 🟡 | 无 http/updater 插件、无 fetch；见 `privacy-egress.md`；release 版播放+空闲 18 分钟 36 次采样：TCP Established/Listen 均 0，UDP 端点 0（[windows-round2-verification.md](windows-round2-verification.md) §3） | 24h 抓包未做；未覆盖扫描/设置变更场景 |
 | REL-01 | v* tag 产出四平台 | ✅ | `v0.1.0` 已发布；run 46425047178 四平台构建 + checksums + draft 全 success；资产 15 个 | — |
 | REL-02 | Win 绿色 zip 配置随目录 | ✅ | `portable.flag` + `paths.rs` | 文档 INSTALL 已纠偏 |
-| REL-03 | NSIS 安装/升级/卸载无残留 | 🟡 | bundle nsis：`BiuPlayer_0.1.0_windows_x64-setup.exe` 构建通过；`scripts/nsis-smoke.ps1` 已就绪（静默安装→检查文件/快捷方式/注册表→便携启动→卸载） | 本机 `%TEMP%` ACL 异常导致安装器静默安装为空操作（详见 `docs/reports/windows-nsis-smoke.md`），需干净机执行冒烟脚本 |
+| REL-03 | NSIS 安装/升级/卸载无残留 | 🟡 | `BiuPlayer_0.1.0_x64-setup.exe` 构建通过；2026-12-01 本机复验（安装包与安装目录置于工作区外）静默安装→快捷方式/注册表→便携启动→静默卸载 **11/11 通过，无残留**，见 [windows-nsis-smoke.md](windows-nsis-smoke.md)（初版“`%TEMP%` ACL 异常”结论已更正为沙箱限制） | 升级安装未测（无 0.1.1 产物）；干净机（无 WebView2/全新用户）未测；`perMachine` 未测 |
 | REL-04 | dmg 双架构未签名可打开 | 🟡 | x64 已在本机 Intel Mac 验证：校验和、未签名 `spctl rejected`、quarantine 下启动、正常启动与日志；arm64 仅验证 thin arm64 产物与校验和，见 [rel-04-macos-dmg.md](rel-04-macos-dmg.md) | 缺 Apple Silicon 真机/VM 启动验证 |
 | REL-05 | AppImage/deb/rpm + 22.04/24.04 | 🟡 | 三包 + CI Xvfb 冒烟 | 24.04/Wayland 未测 |
 | REL-06 | `BiuPlayer_<version>_<os>_<arch>` | ✅ | 产物统一重命名 + `pnpm check:version` | — |
@@ -85,9 +86,9 @@
 
 | 门禁项 | 判定 | 说明 |
 | --- | --- | --- |
-| 51/51 P0 有验收记录 | 🟡 | 本表覆盖 51 项；9 项仍为部分达标 |
-| 7 格式 / 10 万库 / 8h 长稳 | 🟡 | 前两项有本地数据；8h 长稳脚本已备，未实跑 |
+| 51/51 P0 有验收记录 | 🟡 | 本表覆盖 51 项；8 项仍为部分达标 |
+| 7 格式 / 10 万库 / 8h 长稳 | 🟡 | 前两项有本地数据；8h 长稳脚本已备，仅跑了 18 分钟 |
 | 三平台安装包 | ⛔ | 未打 tag、未实跑 release 矩阵 |
-| 默认零出站 / 隐私说明 | 🟡 | 静态审计 + 说明已归档，无抓包 |
+| 默认零出站 / 隐私说明 | 🟡 | 静态审计 + 说明已归档；有 18 分钟连接采样，无 24h 抓包 |
 | S1/S2 = 0 | 🟡 | 审计未发现 S1；S2 见本表 ⛔/🟡 项 |
 | 新人可构建 / 回滚演练 | 🟡 | 构建文档已更新；回滚未演练 |
