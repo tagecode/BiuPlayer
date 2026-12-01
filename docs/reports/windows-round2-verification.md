@@ -7,7 +7,7 @@
 
 本轮只补证据，不改变矩阵状态：REL-03、UI-15、NET-04、SYS-10 仍为 🟡，但缺口范围已收窄。
 
-## 1. REL-03：NSIS 安装 / 卸载（本机，11/11 通过）
+## 1. REL-03：NSIS 安装 / 卸载 / 覆盖升级（本机，11/11 + 14/14 通过）
 
 ### 根因更正
 
@@ -36,11 +36,25 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\nsis-smoke.ps1 `
 
 安装前本机没有 BiuPlayer 快捷方式与卸载注册表键（`%APPDATA%\BiuPlayer`、`%LOCALAPPDATA%\BiuPlayer` 为历史开发数据，安装实例使用 `portable.flag`，不写这两处）。日志：`D:\biu-nsis\smoke.log`。
 
+### 升级复验（0.1.0 → 0.1.1，14/14 通过）
+
+用当前 HEAD 代码临时把版本号改为 0.1.1 构建安装包（构建后已还原，仓库仍为 0.1.0），在同一安装目录上做覆盖升级：
+
+```powershell
+pnpm tauri build --bundles nsis          # 临时 0.1.1，产物 BiuPlayer_0.1.1_x64-setup.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File D:\biu-nsis\upgrade-smoke.ps1 `
+  -OldInstaller D:\biu-nsis\BiuPlayer_0.1.0_x64-setup.exe `
+  -NewInstaller D:\biu-nsis\BiuPlayer_0.1.1_x64-setup.exe
+# upgrade smoke: 14 checks passed
+```
+
+14 项覆盖：0.1.0 安装与版本号、二进制存在、0.1.1 覆盖安装、`DisplayVersion` 变为 0.1.1、`BiuPlayer.exe` 哈希替换、卸载项唯一、快捷方式保留、升级后启动、卸载成功与目录/快捷方式/注册表清理。日志：`D:\biu-nsis\upgrade.log`。
+
 ### 仍未覆盖
 
-- **升级安装**：只有 0.1.0 产物，没有 0.1.1 安装包可覆盖测试。
 - **干净机**：本机已装 WebView2、已有历史开发数据；未验证“无 WebView2/全新用户”的安装路径。
 - 系统级（`perMachine`）安装未测试。
+- 真实 release 产物（打 tag 后 CI 构建的安装包）未跑。
 
 ## 2. UI-15：播放 CPU 与内存（18 分钟采样）
 

@@ -4,7 +4,7 @@
 > 日期：2026-11-30（更新 2026-12-01）  
 > 关联：[mvp-acceptance-matrix.md](mvp-acceptance-matrix.md)、[Mvp.md](../Mvp.md) §7.5
 >
-> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。2026-12-01 第二轮本地复验补齐 REL-03 安装/卸载、UI-15 播放 CPU、NET-04 短时零出站、SYS-10 同机拷贝证据（见 [windows-round2-verification.md](windows-round2-verification.md)），四项仍未关闭。本文件保留剩余 8 项及后续批次。
+> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。2026-12-01 第二轮本地复验补齐 REL-03 安装/卸载与覆盖升级、UI-15 播放 CPU、NET-04 短时零出站、SYS-10 同机拷贝证据（见 [windows-round2-verification.md](windows-round2-verification.md)），四项仍未关闭。本文件保留剩余 8 项及后续批次。
 
 ## 结论
 
@@ -25,7 +25,7 @@
 | UI-15 | 8h 长稳 + 混合负载 | 已补 18 分钟采样（播放 CPU 均值 0.65%、内存持平）；仍需启动 `scripts/soak.ps1 -Hours 8` 并叠加扫描/滚动 | Win 真机 + 音频 | 1d + 8h |
 | SYS-10 | 便携跨机恢复 | 已补同机拷贝（库/设置随目录、恢复播放位置）；仍需第二台机器，并记录绝对路径失效后的重扫步骤 | 第二台机器/VM | 0.5d |
 | NET-04 | 24h 零出站 | 已补 18 分钟 TCP/UDP 采样（0 出站）；仍需空闲/播放/扫描各场景 24h 抓包并保留 pcap 摘要 | 本机 + 24h | 0.5d + 24h |
-| REL-03 | 干净机 NSIS 安装/升级/卸载 | 本机已复验安装/卸载 11/11 无残留（安装包与目录置于工作区外）；仍需干净 Win VM + 0.1.1 产物验证升级 | 干净 Win VM | 1d |
+| REL-03 | 干净机 NSIS 安装/升级/卸载 | 本机已复验安装/卸载 11/11 无残留（安装包与目录置于工作区外）；已用临时 0.1.1 构建复验 0.1.0→0.1.1 覆盖升级 14/14；仍需干净 Win VM + 真实 release 产物 | 干净 Win VM | 1d |
 | REL-04 | dmg 双架构真机 | Intel 与 Apple Silicon 各打开一次，验证 Gatekeeper 绕过与启动 | 两台 Mac/VM | 0.5d |
 | REL-05 | Ubuntu 24.04/Wayland | 24.04 Wayland 启动、播放、扫描、截图；记录 WebKitGTK 版本 | Ubuntu 24.04 VM | 1d |
 
@@ -45,7 +45,7 @@ AUD-02、AUD-11、PL-03、PL-08、REL-07 已完成；LIB-01 于 2026-12-01 完�
 
 在同一台 Windows 机器上补齐四类可复现证据（[windows-round2-verification.md](windows-round2-verification.md)）：
 
-- REL-03：安装包与安装目录放到工作区外后，`scripts/nsis-smoke.ps1` 11/11 通过，卸载无目录/快捷方式/注册表残留；同时更正了初版“宿主 `%TEMP%` ACL 异常”的错误归因。
+- REL-03：安装包与安装目录放到工作区外后，`scripts/nsis-smoke.ps1` 11/11 通过，卸载无目录/快捷方式/注册表残留；同一 HEAD 临时构建 0.1.1 安装包做覆盖升级 14/14 通过（版本号/二进制/卸载项/启动/清理），版本号已还原；同时更正了初版“宿主 `%TEMP%` ACL 异常”的错误归因。
 - UI-15：release 版连续播放 10 分钟，CPU 均值 0.65%/峰值 1.0%，工作集 46.4MB 持平，18 分钟无未响应。
 - NET-04：播放+空闲 18 分钟，36 次采样 TCP Established/Listen 均为 0，UDP 端点 0。
 - SYS-10：便携目录同机拷贝后可启动并载入曲目；发现曲目路径为绝对路径，跨机需重扫。
