@@ -53,7 +53,7 @@
 | LRC-05 | 滚动/高亮/点击跳转 | ✅ | `scrollIntoView` + 行按钮 `playerSeek` | 无 GUI 点击自动化 |
 | UI-01 | 侧栏/播放栏/折叠/调宽/持久化 | ✅ | `Shell.tsx` + `settingsUpdate`；min 760×520；`docs/reports/assets/mvp-fixes/light-800.png` 为 800×600 基线；Windows 原生 WebDriver 在 960×680 实测 `scrollWidth == innerWidth`（`docs/reports/windows-native-e2e.md`），Chromium 侧有 960×680 回归用例 | 800×600 仅截图，无自动化断言 |
 | UI-03 | 浅/深主题 + 跟随系统 + 无白闪 | ✅ | 浅色变量补齐 + 首帧内联脚本（记录 `__biuThemeBoot`）；E2E `theme is applied before the bundle paints` 断言首帧为 light 且背景 `#f6f7f9` | 未做 500ms 内逐帧采样 |
-| UI-08 | 无边框/置顶/透明度/尺寸记忆 | 🟡 | frameless 已持久化；window-state | 双屏 150% 未测 |
+| UI-08 | 无边框/置顶/透明度/尺寸记忆 | 🟡 | frameless/置顶/原生透明度；`restore_saved_position` 补位置恢复，单屏实测见 `docs/reports/ui-08-single-screen.md` | 双屏 150% 未测 |
 | UI-09 | 托盘菜单/关闭到托盘/状态同步 | ✅ | `tray.rs` 六项菜单 + tooltip 同步 + 三语 | — |
 | UI-12 | 文件/文件夹拖放 + 高亮 | ✅ | `onDragDropEvent` + `.drop-overlay`；多目录一次 `libraryScanStartMany` | — |
 | UI-15 | 动画 60fps、CPU ≤3% | 🟡 | `pnpm test:perf`（生产构建、10 万行）：滚动 60fps、DOM 行数 <80 | 播放 CPU ≤3% 与 8h 长稳需真机音频与时间，尚无数据 |

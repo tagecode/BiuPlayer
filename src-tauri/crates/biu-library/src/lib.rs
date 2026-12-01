@@ -974,16 +974,18 @@ impl Database {
     /// was deleted.
     pub fn remove_track(&self, path: &Path) -> Result<bool, LibraryError> {
         for target in Self::path_variants(path) {
-            let mut removed = self
+            let removed = self
                 .conn
                 .execute("DELETE FROM tracks WHERE path = ?1", params![target])?;
             #[cfg(windows)]
-            if removed == 0 {
-                removed = self.conn.execute(
+            let removed = if removed == 0 {
+                self.conn.execute(
                     "DELETE FROM tracks WHERE path = ?1 COLLATE NOCASE",
                     params![target],
-                )?;
-            }
+                )?
+            } else {
+                removed
+            };
             if removed > 0 {
                 return Ok(true);
             }

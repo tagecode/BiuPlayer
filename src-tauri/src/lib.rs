@@ -125,6 +125,69 @@ fn specta_builder() -> Builder<tauri::Wry> {
 #[derive(Clone)]
 pub struct AppPathsState(pub AppPaths);
 
+fn restore_saved_position(app: &tauri::AppHandle) {
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let Ok(dir) = app.path().app_config_dir() else {
+        return;
+    };
+    let Ok(text) = std::fs::read_to_string(dir.join(".window-state.json")) else {
+        return;
+    };
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(&text) else {
+        return;
+    };
+    let Some(main) = value.get("main") else {
+        return;
+    };
+    if main
+        .get("maximized")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false)
+    {
+        return;
+    }
+    let (Some(x), Some(y)) = (
+        main.get("x").and_then(|v| v.as_i64()),
+        main.get("y").and_then(|v| v.as_i64()),
+    ) else {
+        return;
+    };
+    let position = tauri::PhysicalPosition::new(x as i32, y as i32);
+    let saved_size = tauri::PhysicalSize::new(
+        main.get("width").and_then(|v| v.as_u64()).unwrap_or(960) as u32,
+        main.get("height").and_then(|v| v.as_u64()).unwrap_or(680) as u32,
+    );
+    let size = window.outer_size().unwrap_or(saved_size);
+    let size = if size.width == 0 || size.height == 0 {
+        saved_size
+    } else {
+        size
+    };
+    if let Ok(monitors) = window.available_monitors() {
+        let on_screen = monitors.is_empty()
+            || monitors.iter().any(|m| {
+                let mp = m.position();
+                let ms = m.size();
+                let left = position.x.max(mp.x);
+                let top = position.y.max(mp.y);
+                let right = (position.x + size.width as i32).min(mp.x + ms.width as i32);
+                let bottom = (position.y + size.height as i32).min(mp.y + ms.height as i32);
+                right > left && bottom > top
+            });
+        if !on_screen {
+            tracing::warn!(x, y, ?size, "saved window position is off-screen; skipping");
+            return;
+        }
+    }
+    if let Err(err) = window.set_position(position) {
+        tracing::warn!(%err, "cannot restore saved window position");
+    } else {
+        tracing::info!(x, y, "saved window position restored");
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let builder = specta_builder();
@@ -162,6 +225,8 @@ pub fn run() {
             diagnostics::install_panic_hook(paths.log_dir.clone());
             let (guard, log_dir) = logging::init(&paths.log_dir)
                 .map_err(|err| std::io::Error::other(format!("logging init failed: {err}")))?;
+            let position_handle = app.handle().clone();
+            let _ = app.run_on_main_thread(move || restore_saved_position(&position_handle));
             let loaded = biu_core::load_settings(&paths.settings_file);
             if let Some(warning) = &loaded.warning {
                 tracing::warn!(%warning, "settings recovered");
