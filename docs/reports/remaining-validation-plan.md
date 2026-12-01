@@ -1,10 +1,10 @@
-# MVP 剩余 9 项部分验收的处理方案
+# MVP 剩余 8 项部分验收的处理方案
 
-> 基线：v0.1.0（tag `72c9a8a`）；2026-12-01 复核 42✅ / 9🟡 / 0⛔  
+> 基线：v0.1.0（tag `72c9a8a`）；2026-12-01 复核 43✅ / 8🟡 / 0⛔  
 > 日期：2026-11-30（更新 2026-12-01）  
 > 关联：[mvp-acceptance-matrix.md](mvp-acceptance-matrix.md)、[Mvp.md](../Mvp.md) §7.5
 >
-> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。本文件保留剩余 9 项及后续批次。
+> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。本文件保留剩余 8 项及后续批次。
 
 ## 结论
 
@@ -16,7 +16,7 @@
 3. **不改发布语义**：0.1.0 已发布；证据补齐不重打 tag，代码修复走 0.1.1。
 4. **公开透明**：release notes 与矩阵保留“部分完成”，不用“已验证”措辞替代。
 
-## 剩余 9 项分解
+## 剩余 8 项分解
 
 | ID | 还缺什么 | 关闭方式 | 环境 | 估时 |
 | --- | --- | --- | --- | ---: |
@@ -28,9 +28,8 @@
 | REL-03 | 干净机 NSIS 安装/升级/卸载 | 干净 Win VM 跑 `scripts/nsis-smoke.ps1`，检查文件/快捷方式/注册表/卸载残留 | 干净 Win VM | 1d |
 | REL-04 | dmg 双架构真机 | Intel 与 Apple Silicon 各打开一次，验证 Gatekeeper 绕过与启动 | 两台 Mac/VM | 0.5d |
 | REL-05 | Ubuntu 24.04/Wayland | 24.04 Wayland 启动、播放、扫描、截图；记录 WebKitGTK 版本 | Ubuntu 24.04 VM | 1d |
-| REL-08 | 回滚演练 | 用预发布 tag 演练“发布→发现问题→撤回/标记→发补丁”，写 runbook | 仓库 | 0.5d |
 
-剩余 9 项合计约 **7–9 人日**，另有 8h/24h 墙钟时间。
+剩余 8 项合计约 **6–8 人日**，另有 8h/24h 墙钟时间。
 
 ## 分批执行
 
@@ -52,10 +51,6 @@ REL-03、REL-04、REL-05、AUD-04、UI-08、SYS-10。
 ### 长跑项：第 1 天就启动
 
 UI-15 的 8h soak 与 NET-04 的 24h 抓包并行跑，避免最后一周才暴露问题。
-
-### 最后：REL-08
-
-发布演练放在证据基本齐后，用 `v0.1.1-rc.1` 之类预发布 tag 演练回滚，不碰已发布的 `v0.1.0`。
 
 ## 完成定义（DoD）
 
@@ -82,6 +77,6 @@ UI-15 的 8h soak 与 NET-04 的 24h 抓包并行跑，避免最后一周才暴�
 
 1. `validation: performance & soak` — AUD-11、PL-03、PL-08、UI-15、NET-04
 2. `validation: platform & install` — AUD-04、UI-08、SYS-10、REL-03、REL-04、REL-05
-3. `validation: release hardening` — AUD-02、LIB-01、REL-07、REL-08
+3. `validation: release hardening` — AUD-02、LIB-01、REL-07
 
 每个 epic 用 checklist 列对应项，关一项勾一项；矩阵作为唯一事实来源。

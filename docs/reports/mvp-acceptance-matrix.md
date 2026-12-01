@@ -2,7 +2,7 @@
 
 > 归档日期：2026-11-25（第四轮：代码类缺口闭环）
 > 复核：2026-11-30（第七轮：关闭 AUD-02/11、PL-03/08、REL-07，41✅ / 10🟡 / 0⛔）
-> 复核：2026-12-01（第八轮：关闭 LIB-01，42✅ / 9🟡 / 0⛔）
+> 复核：2026-12-01（第九轮：关闭 REL-08，43✅ / 8🟡 / 0⛔）
 > 对应文档：`docs/Mvp.md` §3 验收口径、§7.5 发布门禁  
 > 状态口径：✅ 达标（有自动化或本地复验证据）；🟡 部分达标（代码完成或仅静态验证，仍有明确缺口）；⛔ 未达标
 
@@ -21,9 +21,9 @@
 | SET 设置 | 3 | 3 | 0 | 0 |
 | I18N 国际化 | 1 | 1 | 0 | 0 |
 | NET 隐私 | 1 | 0 | 1 | 0 |
-| REL 发布 | 9 | 5 | 4 | 0 |
+| REL 发布 | 9 | 6 | 3 | 0 |
 | QA 质量 | 4 | 4 | 0 | 0 |
-| **合计** | **51** | **42** | **9** | **0** |
+| **合计** | **51** | **43** | **8** | **0** |
 
 ## 明细
 
@@ -74,7 +74,7 @@
 | REL-05 | AppImage/deb/rpm + 22.04/24.04 | 🟡 | 三包 + CI Xvfb 冒烟 | 24.04/Wayland 未测 |
 | REL-06 | `BiuPlayer_<version>_<os>_<arch>` | ✅ | 产物统一重命名 + `pnpm check:version` | — |
 | REL-07 | SHA256SUMS + 来源证明 | ✅ | release run 46441447753：SBOM (`sbom.spdx.json`) + SHA256SUMS + `attest` 作业 success；见 `validation-batch1.md` | 未执行 `gh attestation verify`（下载 93MB 资产中断） |
-| REL-08 | tag→draft→人工确认→发布+CHANGELOG | 🟡 | `v0.1.0` 已完成 tag→draft→人工确认→发布；正文来自 CHANGELOG | 回滚演练未做 |
+| REL-08 | tag→draft→人工确认→发布+CHANGELOG | ✅ | `v0.1.0` 已完成完整发布；2026-12-01 用一次性 tag 演练 draft→prerelease→撤回 draft→补丁 prerelease→清理，见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md) | 未演练二进制/资产级回滚与用户公告 |
 | REL-10 | CI 质量门 fmt/clippy/test/lint/typecheck/build | ✅ | ci.yml 增加 typecheck/lint/test/version | E2E 仅在 ubuntu 作业 |
 | QA-01 | 滚动日志 + 诊断包 + 脱敏 | ✅ | 按天滚动 + zip 诊断包；`Redactor` 脱敏 data/cache/log 目录、用户名、家目录（含 `/` 与 JSON 转义变体）；测试断言 zip 内无原始路径 | 无日志保留期上限 |
 | QA-02 | panic 捕获/转储/下次提示 | ✅ | `install_panic_hook` 写 `crash-<millis>.log` + `latest_crash` 横幅；新增 catch_unwind 自动化用例 | 崩溃后自动恢复播放未做 |

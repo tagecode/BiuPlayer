@@ -51,7 +51,14 @@ git push origin v0.1.0
 - Windows SmartScreen 会提示，需要“更多信息 → 仍要运行”。
 - 发布说明必须保留上述提示。
 
-## 回滚
+## 回滚与撤回
 
-- 不删除已发布 tag；如需撤回，把 Release 改为 draft 或标记 prerelease。
-- 修复后发新 patch 版本，不覆盖旧产物。
+已按 [rel-08-rollback-drill.md](reports/rel-08-rollback-drill.md) 在真实 Release 上演练：
+
+1. **撤回有问题的发布**：`gh release edit vX.Y.Z --draft`。Release 立即从公开页面消失（URL 变为 untagged），但 tag 仍保留；不要为了撤回而强推/删除 tag。
+2. **标记为预发布**：`gh release edit vX.Y.Z --prerelease`，保留可下载性但不会成为 Latest。
+3. **修复**：从修复提交打新 patch tag（如 `v0.1.1`），生成新 Release；不覆盖旧资产。
+4. **清理演练/废弃 tag**：`gh release delete <tag> --cleanup-tag --yes`。
+5. **公告**：在 Release notes / 仓库公告说明问题范围、受影响版本、建议升级版本。
+
+原则：已发布版本不可变；撤回只改 Release 可见性，修复走新版本。
