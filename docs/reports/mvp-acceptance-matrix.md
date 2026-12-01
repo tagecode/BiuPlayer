@@ -70,7 +70,7 @@
 | REL-01 | v* tag 产出四平台 | ✅ | `v0.1.0` 已发布；run 46425047178 四平台构建 + checksums + draft 全 success；资产 15 个 | — |
 | REL-02 | Win 绿色 zip 配置随目录 | ✅ | `portable.flag` + `paths.rs` | 文档 INSTALL 已纠偏 |
 | REL-03 | NSIS 安装/升级/卸载无残留 | 🟡 | bundle nsis：`BiuPlayer_0.1.0_windows_x64-setup.exe` 构建通过；`scripts/nsis-smoke.ps1` 已就绪（静默安装→检查文件/快捷方式/注册表→便携启动→卸载） | 本机 `%TEMP%` ACL 异常导致安装器静默安装为空操作（详见 `docs/reports/windows-nsis-smoke.md`），需干净机执行冒烟脚本 |
-| REL-04 | dmg 双架构未签名可打开 | 🟡 | 矩阵含 x64/arm64 | 未真机验证 |
+| REL-04 | dmg 双架构未签名可打开 | 🟡 | x64 已在本机 Intel Mac 验证：校验和、未签名 `spctl rejected`、quarantine 下启动、正常启动与日志；arm64 仅验证 thin arm64 产物与校验和，见 [rel-04-macos-dmg.md](rel-04-macos-dmg.md) | 缺 Apple Silicon 真机/VM 启动验证 |
 | REL-05 | AppImage/deb/rpm + 22.04/24.04 | 🟡 | 三包 + CI Xvfb 冒烟 | 24.04/Wayland 未测 |
 | REL-06 | `BiuPlayer_<version>_<os>_<arch>` | ✅ | 产物统一重命名 + `pnpm check:version` | — |
 | REL-07 | SHA256SUMS + 来源证明 | ✅ | release run 46441447753：SBOM (`sbom.spdx.json`) + SHA256SUMS + `attest` 作业 success；见 `validation-batch1.md` | 未执行 `gh attestation verify`（下载 93MB 资产中断） |
