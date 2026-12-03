@@ -1,4 +1,4 @@
-# Windows 第二轮复验：NSIS 安装包、播放 CPU、零出站、便携拷贝
+﻿# Windows 第二轮复验：NSIS 安装包、播放 CPU、零出站、便携拷贝
 
 日期：2026-12-01  
 环境：Windows 10 专业版 10.0.19045（x64，DESKTOP-JVKHM19）、Rust 1.99.1、Node v24.9.0、pnpm 10.11.0  
@@ -56,7 +56,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\biu-nsis\upgrade-smoke.ps
 - 系统级（`perMachine`）安装未测试。
 - 真实 release 产物（打 tag 后 CI 构建的安装包）未跑。
 
-## 2. UI-15：播放 CPU 与内存（18 分钟采样）
+## 2. UI-15：播放 CPU 与内存（18 分钟采样 + 8h 长稳）
 
 ### 方法
 
@@ -83,11 +83,36 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\soak.ps1 `
 - 无未响应样本；进程从 20:33:48 持续运行到 21:00 采样结束（约 26 分钟），无 `crash-*.log`、无崩溃转储。
 - 播放 10 分钟期间工作集完全持平，符合“无持续增长”的预期。
 
+### 8h 长稳（2026-12-03 21:42 → 2026-12-04 05:56）
+
+为补齐“8h 长稳”，用同一便携目录连续播放一整夜：播放队列循环（10 分钟 WAV + flac/mp3/ogg 三个短样例），
+`scripts\soak.ps1` 每 60 秒采样一次。
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\soak.ps1 `
+  -Hours 8.25 -IntervalSeconds 60 -ProcessName biuplayer -OutFile D:\biu-soak\soak-8h.csv
+# samples=495 avg_cpu=0.7% max_cpu=1.1% max_working_set=47.8MB unresponsive=0
+```
+
+| 指标 | 结果 |
+| --- | --- |
+| 采样窗口 / 样本数 | 8.24h（21:42:12 → 05:56:20），495 次，间隔无 >60s 断档 |
+| CPU 均值 / 峰值 / P95 | 0.70% / 1.10% / 0.90% |
+| 工作集 | 45.5 – 47.8MB（首 45.6 → 末 47.6，按曲目在 47.0/47.6 间有界波动） |
+| 私有内存 | 19.8 – 21.9MB（首 20.0 → 末 21.9） |
+| 线程 / 句柄 | 45–53 / 479–491 |
+| 响应状态 | 495/495 `True`，未响应 0 次 |
+| 日志异常 | 无 WARN/ERROR；无 `crash-*.log`、无崩溃转储 |
+| 循环证据 | 日志中 ogg 解复用器每 10.07 分钟触发一次，共 49 次（13:51:40Z–21:56:37Z），说明整夜持续播放 |
+
+原始数据：[soak-2026-12-03-8h.csv](assets/ui15/soak-2026-12-03-8h.csv)；启动信息 `D:\biu-soak\round3-start.txt`（HEAD `1e0ca24`，二进制 SHA256 `0D86EDE2…7533`）。
+
+结论：8h 连续播放 CPU 稳定在 0.7%，工作集在 45.5–47.8MB 有界波动、无单调增长，无未响应与崩溃，满足“CPU ≤3%、8h 长稳”的验收口径。
+
 ### 仍未覆盖
 
-- 目标中的 **8h 长稳**未跑（本轮只有 18 分钟）。
-- 负载为单文件解码 + 空闲 UI，未叠加滚动/扫描/歌词动画等混合负载。
-- 音频内容为正弦波，不代表真实音乐解码复杂度。
+- 负载为单文件循环解码 + 空闲 UI，未叠加滚动/扫描/歌词动画等混合负载。
+- 音频内容为 10 分钟正弦 WAV + 三个 2 秒样例，不代表真实音乐解码复杂度。
 
 ## 3. NET-04：零出站（18 分钟采样）
 

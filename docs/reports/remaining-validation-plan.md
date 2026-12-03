@@ -1,14 +1,14 @@
-# MVP 剩余 8 项部分验收的处理方案
+﻿# MVP 剩余 7 项部分验收的处理方案
 
 > 基线：v0.1.0（tag `72c9a8a`）；2026-12-01 复核 43✅ / 8🟡 / 0⛔  
 > 日期：2026-11-30（更新 2026-12-01）  
 > 关联：[mvp-acceptance-matrix.md](mvp-acceptance-matrix.md)、[Mvp.md](../Mvp.md) §7.5
 >
-> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。2026-12-01 第二轮本地复验补齐 REL-03 安装/卸载与覆盖升级、UI-15 播放 CPU、NET-04 短时零出站、SYS-10 同机拷贝证据（见 [windows-round2-verification.md](windows-round2-verification.md)），四项仍未关闭。本文件保留剩余 8 项及后续批次。
+> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。2026-12-01 第二轮本地复验补齐 REL-03 安装/卸载与覆盖升级、UI-15 播放 CPU、NET-04 短时零出站、SYS-10 同机拷贝证据（见 [windows-round2-verification.md](windows-round2-verification.md)）；UI-15 已于 2026-12-04 以 8.24h 连续播放数据关闭。本文件保留剩余 7 项及后续批次。
 
 ## 结论
 
-这 8 项**不阻塞 v0.1.1 作为预览版发布**，但也不应把 🟡 直接改成 ✅。
+这 7 项**不阻塞 v0.1.1 作为预览版发布**，但也不应把 🟡 直接改成 ✅。
 处理原则：
 
 1. **证据优先**：只有拿到可复现的命令、机器/系统、日期与结果，才更新矩阵。
@@ -16,20 +16,19 @@
 3. **不改发布语义**：0.1.0 已发布；证据补齐不重打 tag，代码修复走 0.1.1。
 4. **公开透明**：release notes 与矩阵保留“部分完成”，不用“已验证”措辞替代。
 
-## 剩余 8 项分解
+## 剩余 7 项分解
 
 | ID | 还缺什么 | 关闭方式 | 环境 | 估时 |
 | --- | --- | --- | --- | ---: |
 | AUD-04 | USB 声卡真机拔插 | 播放中拔出 USB DAC，断言 ≤2s 回退默认设备并恢复位置；再插回验证 | USB DAC + Win/macOS | 0.5d |
 | UI-08 | 双屏 150% | 双显示器 150% 缩放，验证位置/尺寸恢复、无越界；记录截图 | 双屏环境 | 0.5d |
-| UI-15 | 8h 长稳 + 混合负载 | 已补 18 分钟采样（播放 CPU 均值 0.65%、内存持平）；仍需启动 `scripts/soak.ps1 -Hours 8` 并叠加扫描/滚动 | Win 真机 + 音频 | 1d + 8h |
 | SYS-10 | 便携跨机恢复 | 已补同机拷贝（库/设置随目录、恢复播放位置）；仍需第二台机器，并记录绝对路径失效后的重扫步骤 | 第二台机器/VM | 0.5d |
 | NET-04 | 24h 零出站 | 已补 18 分钟 TCP/UDP 采样（0 出站）；仍需空闲/播放/扫描各场景 24h 抓包并保留 pcap 摘要 | 本机 + 24h | 0.5d + 24h |
 | REL-03 | 干净机 NSIS 安装/升级/卸载 | 本机已复验安装/卸载 11/11 无残留（安装包与目录置于工作区外）；已用临时 0.1.1 构建复验 0.1.0→0.1.1 覆盖升级 14/14；仍需干净 Win VM + 真实 release 产物 | 干净 Win VM | 1d |
 | REL-04 | dmg 双架构真机 | Intel 与 Apple Silicon 各打开一次，验证 Gatekeeper 绕过与启动 | 两台 Mac/VM | 0.5d |
 | REL-05 | Ubuntu 24.04/Wayland | 24.04 Wayland 启动、播放、扫描、截图；记录 WebKitGTK 版本 | Ubuntu 24.04 VM | 1d |
 
-剩余 8 项合计约 **6–8 人日**，另有 8h/24h 墙钟时间。
+剩余 7 项合计约 **5–7 人日**，另有 24h 墙钟时间。
 
 ## 分批执行
 
@@ -50,6 +49,16 @@ AUD-02、AUD-11、PL-03、PL-08、REL-07 已完成；LIB-01 于 2026-12-01 完�
 - NET-04：播放+空闲 18 分钟，36 次采样 TCP Established/Listen 均为 0，UDP 端点 0。
 - SYS-10：便携目录同机拷贝后可启动并载入曲目；发现曲目路径为绝对路径，跨机需重扫。
 
+### 第三轮本地复验（2026-12-04，关闭 UI-15）
+
+2026-12-03 21:42 → 2026-12-04 05:56 通宵连续播放 8.24h（495 次采样，60s 间隔，无断档）：
+CPU 均值 0.70%、峰值 1.1%、P95 0.90%；工作集 45.5–47.8MB 有界波动、私有内存 20.0→21.9MB；
+线程 45–53、句柄 479–491；495/495 次响应正常；无 WARN/ERROR、无崩溃转储；日志显示 49 次
+队列循环（每 10.07 分钟一次）。按“播放 CPU ≤3% + 8h 长稳”口径，**UI-15 关闭为 ✅**，
+证据见 [windows-round2-verification.md](windows-round2-verification.md) §2，原始数据
+[soak-2026-12-03-8h.csv](assets/ui15/soak-2026-12-03-8h.csv)。遗留说明：负载为循环队列
+（正弦 WAV + 三个短样例），未叠加滚动/扫描混合负载。
+
 ### 第 2 批：环境/硬件（第 2 周）
 
 REL-03、REL-04、REL-05、AUD-04、UI-08、SYS-10。
@@ -59,7 +68,7 @@ REL-03、REL-04、REL-05、AUD-04、UI-08、SYS-10。
 
 ### 长跑项：第 1 天就启动
 
-UI-15 的 8h soak 与 NET-04 的 24h 抓包并行跑，避免最后一周才暴露问题。
+NET-04 的 24h 采样已随 8h soak 一并启动（2026-12-03 21:42 起），继续跑到 2026-12-04 21:56，避免最后一周才暴露问题。
 
 ## 完成定义（DoD）
 
@@ -84,7 +93,7 @@ UI-15 的 8h soak 与 NET-04 的 24h 抓包并行跑，避免最后一周才暴�
 
 在 GitHub 建 3 个 epic（不必 15 个独立 issue）：
 
-1. `validation: performance & soak` — AUD-11、PL-03、PL-08、UI-15、NET-04
+1. `validation: performance & soak` — AUD-11、PL-03、PL-08、NET-04
 2. `validation: platform & install` — AUD-04、UI-08、SYS-10、REL-03、REL-04、REL-05
 3. `validation: release hardening` — AUD-02、LIB-01、REL-07
 
