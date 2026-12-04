@@ -70,14 +70,35 @@
 结果：**14/14 项通过**，日志 `D:\biu-nsis\upgrade.log`。说明 NSIS 覆盖升级会替换程序文件、
 更新 `DisplayVersion`、保留单条卸载项并正常清理，`/D=` 指定的自定义目录也能沿用。
 
-注意：0.1.1 版本号未提交（`package.json`、`tauri.conf.json`、`Cargo.toml` 仍为 0.1.0），
-真正发布 0.1.1 时用同一脚本复跑即可。
+注意：以上是本地临时构建；0.1.1 已于 2026-12-04 正式发布，发布产物复验见下一节。
+
+## 正式发布产物复验：v0.1.1（2026-12-04）
+
+0.1.1 由 tag `v0.1.1` 触发 release 工作流构建，发布地址
+<https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.1>，共 16 个资产，含
+`BiuPlayer_0.1.1_windows_x64-setup.exe`（4,814,190 字节）与 `SHA256SUMS.txt`。
+
+拿到 CI 产物后在本机复核哈希并复跑安装冒烟：
+
+```powershell
+gh release download v0.1.1 --pattern "BiuPlayer_0.1.1_windows_x64-setup.exe" --dir D:\biu-nsis\release-011
+(Get-FileHash D:\biu-nsis\release-011\BiuPlayer_0.1.1_windows_x64-setup.exe -Algorithm SHA256).Hash
+# c3b07985296a9f5c405d8068745410afaca54ee0c81b7b0af44f5e2d2ad069c6 == SHA256SUMS.txt 对应行
+
+powershell -ExecutionPolicy Bypass -File scripts\nsis-smoke.ps1 `
+  -Installer D:\biu-nsis\release-011\BiuPlayer_0.1.1_windows_x64-setup.exe -InstallDir D:\biu-nsis\install-ci
+# nsis smoke: 11 checks passed
+```
+
+结果：SHA256 与 `SHA256SUMS.txt` 一致；已发布安装包静默安装→开始菜单快捷方式 / HKCU 卸载项→
+便携启动并写日志→静默卸载，**11/11 通过**；安装目录、快捷方式、卸载注册表项卸载后
+`Test-Path` 均为 False（无残留）。CI 产物与本机构建体积差 1.6 KB（构建环境不同），行为一致。
 
 ## 仍未覆盖
 
 - **干净机**：本机已装 WebView2、存在历史开发数据，未验证“无 WebView2 / 全新用户”的安装路径；
 - 系统级（`perMachine`）安装未测试；
-- 真实 release 流程产物（打 tag 后的 CI 构建）未跑。
+- 发布产物已复验，但“干净机 + 正式 release 产物”的组合仍未跑。
 
 因此 REL-03 在矩阵中保持 🟡，缺口收窄为上述三项。
 
