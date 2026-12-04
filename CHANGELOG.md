@@ -4,8 +4,23 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-04
+
+### Added
+
+- 媒体库目录监听：基于 notify 9 递归监听已添加目录，新增/修改的音频文件增量入库、删除的文件与目录自动移出曲库，并通过 `library:changed` 事件刷新媒体库页面；监听在添加/移除目录、扫描完成、排除项变更后自动重启，可在 `settings.json` 的 `library.watch` 关闭。
+- Windows 隐藏属性识别：扫描与监听同时跳过带 `FILE_ATTRIBUTE_HIDDEN` 的文件和目录，此前只忽略点号前缀。
+- 删除曲目/目录时兼容 `\\?\` 规范化路径，修复 Windows 上删除后记录仍留在曲库的问题。
+
+### Fixed
+
+- 启动时恢复上次窗口位置与尺寸，此前总是回到默认位置。
+
 ### Validation
 
+- LIB-01（隐藏属性 + 目录监听）：Windows 10 本机验收通过，见 `docs/reports/lib-01-windows-validation.md`。
+- 8h 连续播放长稳：CPU 均值 0.70%、内存 45.5–47.8 MB；24.19h 连接采样 1438 次零出站，见 `docs/reports/windows-round2-verification.md`。
+- NSIS 静默安装/卸载 11 项、覆盖升级 0.1.0 → 0.1.1 共 14 项通过，见 `docs/reports/windows-nsis-smoke.md`。
 - 补齐 AUD-02 损坏文件队列跳过、AUD-11 播放控制延迟、PL-03 1 万条播放列表拖拽/滚动、PL-08 1000 项队列性能的本机证据，见 `docs/reports/validation-batch1.md`。
 - release workflow 增加 SPDX SBOM 与 `attest-build-provenance` 来源证明（REL-07），release run 46441447753 验证通过。
 
@@ -127,6 +142,7 @@
 - 未实现插件/皮肤运行时，相关页面为占位。
 - 未做 10 万真实曲库与 24 小时长稳测试。
 
-[Unreleased]: https://github.com/tagecode/BiuPlayer/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/tagecode/BiuPlayer/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.1
 [0.1.0]: https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.0
 [0.1.0-rc.1]: https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.0-rc.1

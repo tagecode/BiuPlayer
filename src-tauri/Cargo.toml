@@ -4,7 +4,7 @@ resolver = "2"
 
 [package]
 name = "biuplayer"
-version = "0.1.0"
+version = "0.1.1"
 description = "BiuPlayer — 博音音乐播放器"
 authors = ["BiuPlayer Contributors"]
 edition = "2021"
