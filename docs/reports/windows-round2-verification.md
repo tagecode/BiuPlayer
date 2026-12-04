@@ -1,4 +1,4 @@
-﻿# Windows 第二轮复验：NSIS 安装包、播放 CPU、零出站、便携拷贝
+# Windows 第二轮复验：NSIS 安装包、播放 CPU、零出站、便携拷贝
 
 日期：2026-12-01  
 环境：Windows 10 专业版 10.0.19045（x64，DESKTOP-JVKHM19）、Rust 1.99.1、Node v24.9.0、pnpm 10.11.0  
@@ -114,7 +114,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\soak.ps1 `
 - 负载为单文件循环解码 + 空闲 UI，未叠加滚动/扫描/歌词动画等混合负载。
 - 音频内容为 10 分钟正弦 WAV + 三个 2 秒样例，不代表真实音乐解码复杂度。
 
-## 3. NET-04：零出站（18 分钟采样）
+## 3. NET-04：零出站（18 分钟 + 24h 采样）
+
+### 18 分钟
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File D:\biu-soak\net-sample.ps1 -Minutes 18 -IntervalSeconds 30
@@ -130,10 +132,34 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\biu-soak\net-sample.ps1 -
 
 原始数据：[net-2026-12-01.csv](assets/ui15/net-2026-12-01.csv)。静态侧（无 http/updater 插件、无 `fetch`）见 `privacy-egress.md`。
 
+### 24h 采样（2026-12-03 21:42 → 12-04 21:53）
+
+与 8h soak 同步启动，覆盖整晚 + 整个工作日播放：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File D:\biu-soak\net-sample.ps1 `
+  -Minutes 1452 -IntervalSeconds 60 -ProcessName biuplayer -OutFile D:\biu-soak\net-24h.csv
+# net samples=1438
+```
+
+| 指标 | 结果 |
+| --- | --- |
+| 采样窗口 / 样本数 | 24.19h（21:42:16 → 21:53:46），1438 次，最大间隔 61s，无断档 |
+| 进程 | 全程同一 pid（23148），采样结束时应用仍在运行（工作集 47.9MB，累计 CPU 596s ≈ 0.69%） |
+| TCP Established | 0（最大值 0，1438 次） |
+| TCP Listen | 0 |
+| 远端地址记录 | 无 |
+| 播放持续性 | 应用日志共 143 次 ogg 解复用切换，跨 23.91h（每 ≈10.04 分钟一次），说明 24h 内持续播放 |
+| 崩溃 | 无 `crash-*.log`、无 WARN/ERROR |
+
+原始数据：[net-2026-12-04-24h.csv](assets/ui15/net-2026-12-04-24h.csv)。
+
+说明：应用日志按 UTC 日期切分且带写缓冲，`biu.log.2026-12-04` 在运行期间显示 0 字节，进程退出后才落盘为 17,712 字节；因此 24h 日志证据以退出后的文件为准。
+
 ### 仍未覆盖
 
-- **24h 抓包**未做；本轮仅 18 分钟、仅覆盖“播放 + 空闲”，未覆盖扫描/设置变更等场景。
-- 未保留 pcap，仅进程级连接快照。
+- **未做 pcap 抓包**：本机 `pktmon` 需要提权（`无法与 PktMon 驱动程序通信`），只能做进程级 TCP/UDP 端点快照。
+- 未单独隔离“空闲/扫描/设置变更”场景，24h 期间以持续播放为主。
 
 ## 4. SYS-10：便携目录拷贝（同机）
 

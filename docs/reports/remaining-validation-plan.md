@@ -4,7 +4,7 @@
 > 日期：2026-11-30（更新 2026-12-01）  
 > 关联：[mvp-acceptance-matrix.md](mvp-acceptance-matrix.md)、[Mvp.md](../Mvp.md) §7.5
 >
-> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。2026-12-01 第二轮本地复验补齐 REL-03 安装/卸载与覆盖升级、UI-15 播放 CPU、NET-04 短时零出站、SYS-10 同机拷贝证据（见 [windows-round2-verification.md](windows-round2-verification.md)）；UI-15 已于 2026-12-04 以 8.24h 连续播放数据关闭。本文件保留剩余 7 项及后续批次。
+> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。2026-12-01 第二轮本地复验补齐 REL-03 安装/卸载与覆盖升级、UI-15 播放 CPU、NET-04 18 分钟与 24h 零出站采样、SYS-10 同机拷贝证据（见 [windows-round2-verification.md](windows-round2-verification.md)）；UI-15 已于 2026-12-04 以 8.24h 连续播放数据关闭。本文件保留剩余 7 项及后续批次。
 
 ## 结论
 
@@ -23,7 +23,7 @@
 | AUD-04 | USB 声卡真机拔插 | 播放中拔出 USB DAC，断言 ≤2s 回退默认设备并恢复位置；再插回验证 | USB DAC + Win/macOS | 0.5d |
 | UI-08 | 双屏 150% | 双显示器 150% 缩放，验证位置/尺寸恢复、无越界；记录截图 | 双屏环境 | 0.5d |
 | SYS-10 | 便携跨机恢复 | 已补同机拷贝（库/设置随目录、恢复播放位置）；仍需第二台机器，并记录绝对路径失效后的重扫步骤 | 第二台机器/VM | 0.5d |
-| NET-04 | 24h 零出站 | 已补 18 分钟 TCP/UDP 采样（0 出站）；仍需空闲/播放/扫描各场景 24h 抓包并保留 pcap 摘要 | 本机 + 24h | 0.5d + 24h |
+| NET-04 | 24h 零出站 | 已补 18 分钟 + 24.19h 连续播放采样（1438 次，TCP Established/Listen/远端均为 0）；仍需 pcap 抓包（需提权）与空闲/扫描场景隔离 | 管理员 + 24h | 0.5d |
 | REL-03 | 干净机 NSIS 安装/升级/卸载 | 本机已复验安装/卸载 11/11 无残留（安装包与目录置于工作区外）；已用临时 0.1.1 构建复验 0.1.0→0.1.1 覆盖升级 14/14；仍需干净 Win VM + 真实 release 产物 | 干净 Win VM | 1d |
 | REL-04 | dmg 双架构真机 | Intel 与 Apple Silicon 各打开一次，验证 Gatekeeper 绕过与启动 | 两台 Mac/VM | 0.5d |
 | REL-05 | Ubuntu 24.04/Wayland | 24.04 Wayland 启动、播放、扫描、截图；记录 WebKitGTK 版本 | Ubuntu 24.04 VM | 1d |
@@ -46,7 +46,7 @@ AUD-02、AUD-11、PL-03、PL-08、REL-07 已完成；LIB-01 于 2026-12-01 完�
 
 - REL-03：安装包与安装目录放到工作区外后，`scripts/nsis-smoke.ps1` 11/11 通过，卸载无目录/快捷方式/注册表残留；同一 HEAD 临时构建 0.1.1 安装包做覆盖升级 14/14 通过（版本号/二进制/卸载项/启动/清理），版本号已还原；同时更正了初版“宿主 `%TEMP%` ACL 异常”的错误归因。
 - UI-15：release 版连续播放 10 分钟，CPU 均值 0.65%/峰值 1.0%，工作集 46.4MB 持平，18 分钟无未响应。
-- NET-04：播放+空闲 18 分钟，36 次采样 TCP Established/Listen 均为 0，UDP 端点 0。
+- NET-04：播放+空闲 18 分钟，36 次采样 TCP Established/Listen 均为 0，UDP 端点 0；2026-12-03→04 加跑 24.19h / 1438 次采样，仍全 0（见 §3）。
 - SYS-10：便携目录同机拷贝后可启动并载入曲目；发现曲目路径为绝对路径，跨机需重扫。
 
 ### 第三轮本地复验（2026-12-04，关闭 UI-15）
@@ -68,7 +68,7 @@ REL-03、REL-04、REL-05、AUD-04、UI-08、SYS-10。
 
 ### 长跑项：第 1 天就启动
 
-NET-04 的 24h 采样已随 8h soak 一并启动（2026-12-03 21:42 起），继续跑到 2026-12-04 21:56，避免最后一周才暴露问题。
+NET-04 的 24h 采样已完成（2026-12-03 21:42 → 12-04 21:53，1438 次全 0）；剩余缺口是 pcap 抓包与场景隔离。
 
 ## 完成定义（DoD）
 

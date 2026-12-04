@@ -1,10 +1,11 @@
-# BiuPlayer MVP 验收矩阵（51 项 P0）
+﻿# BiuPlayer MVP 验收矩阵（51 项 P0）
 
 > 归档日期：2026-11-25（第四轮：代码类缺口闭环）
 > 复核：2026-11-30（第七轮：关闭 AUD-02/11、PL-03/08、REL-07，41✅ / 10🟡 / 0⛔）
 > 复核：2026-12-01（第九轮：关闭 REL-08，43✅ / 8🟡 / 0⛔）
 > 复核：2026-12-01（第十轮：REL-03 补升级复验，UI-15/NET-04/SYS-10 补证据，状态不变）
 > 复核：2026-12-04（第十一轮：关闭 UI-15，44✅ / 7🟡 / 0⛔）
+> 复核：2026-12-04（第十二轮：NET-04 24h 采样补证，状态不变）
 > 对应文档：`docs/Mvp.md` §3 验收口径、§7.5 发布门禁  
 > 状态口径：✅ 达标（有自动化或本地复验证据）；🟡 部分达标（代码完成或仅静态验证，仍有明确缺口）；⛔ 未达标
 
@@ -68,7 +69,7 @@
 | SET-02 | 主题/音量/设备即时生效 | ✅ | 即时 `applyTheme`/`settingsUpdate` | — |
 | SET-06 | 关于页版本/构建/许可/检查更新 | ✅ | 关于页显示版本/os/arch/Tauri/构建 commit（`BIU_GIT_COMMIT`）、致谢、`docs/THIRD_PARTY_LICENSES.md` 外链、检查更新外链 | 许可清单为文档级，未内嵌依赖版本 |
 | I18N-01 | 三语运行时切换、无硬编码 | ✅ | React + Rust 托盘三语；启动读 `settings.language` | — |
-| NET-04 | 零遥测、默认零出站 | 🟡 | 无 http/updater 插件、无 fetch；见 `privacy-egress.md`；release 版播放+空闲 18 分钟 36 次采样：TCP Established/Listen 均 0，UDP 端点 0（[windows-round2-verification.md](windows-round2-verification.md) §3） | 24h 抓包未做；未覆盖扫描/设置变更场景 |
+| NET-04 | 零遥测、默认零出站 | 🟡 | 无 http/updater 插件、无 fetch；见 `privacy-egress.md`；18 分钟播放+空闲 36 次采样全 0；**2026-12-03→04 连续播放 24.19h、1438 次采样：TCP Established/Listen 均 0、远端地址 0、无崩溃**（143 次曲目循环佐证持续播放），见 [windows-round2-verification.md](windows-round2-verification.md) §3 | 未做 pcap 抓包（`pktmon` 需提权）；未单独隔离空闲/扫描/设置变更场景 |
 | REL-01 | v* tag 产出四平台 | ✅ | `v0.1.0` 已发布；run 46425047178 四平台构建 + checksums + draft 全 success；资产 15 个 | — |
 | REL-02 | Win 绿色 zip 配置随目录 | ✅ | `portable.flag` + `paths.rs` | 文档 INSTALL 已纠偏 |
 | REL-03 | NSIS 安装/升级/卸载无残留 | 🟡 | `BiuPlayer_0.1.0_x64-setup.exe` 构建通过；2026-12-01 本机复验（安装包与安装目录置于工作区外）静默安装→快捷方式/注册表→便携启动→静默卸载 **11/11 通过，无残留**，见 [windows-nsis-smoke.md](windows-nsis-smoke.md)（初版“`%TEMP%` ACL 异常”结论已更正为沙箱限制）；同日以 HEAD 代码临时构建 0.1.1 安装包做 **0.1.0→0.1.1 覆盖升级 14/14 通过**（版本号/二进制替换/单条卸载项/快捷方式/启动/卸载清理），见 [windows-nsis-smoke.md](windows-nsis-smoke.md#升级-010--0112026-12-01) | 干净机（无 WebView2/全新用户）未测；`perMachine` 未测；0.1.1 仅为本地测试构建（版本号已还原） |
@@ -90,6 +91,6 @@
 | 51/51 P0 有验收记录 | 🟡 | 本表覆盖 51 项；7 项仍为部分达标 |
 | 7 格式 / 10 万库 / 8h 长稳 | 🟡 | 前两项有本地数据；8h 长稳已跑（8.24h 连续播放，CPU 均值 0.70%、峰值 1.1%，无崩溃/未响应） |
 | 三平台安装包 | ⛔ | 未打 tag、未实跑 release 矩阵 |
-| 默认零出站 / 隐私说明 | 🟡 | 静态审计 + 说明已归档；有 18 分钟连接采样，无 24h 抓包 |
+| 默认零出站 / 隐私说明 | 🟡 | 静态审计 + 说明已归档；有 24h 连接采样（1438 次全 0），无 pcap 抓包 |
 | S1/S2 = 0 | 🟡 | 审计未发现 S1；S2 见本表 ⛔/🟡 项 |
 | 新人可构建 / 回滚演练 | 🟡 | 构建文档已更新；回滚未演练 |
