@@ -7,11 +7,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/tagecode/BiuPlayer.git"
+    "url": "https://github.com/tagecode/biu-player.git"
   },
-  "homepage": "https://github.com/tagecode/BiuPlayer",
+  "homepage": "https://github.com/tagecode/biu-player",
   "bugs": {
-    "url": "https://github.com/tagecode/BiuPlayer/issues"
+    "url": "https://github.com/tagecode/biu-player/issues"
   },
   "keywords": [
     "music-player",

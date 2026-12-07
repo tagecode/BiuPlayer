@@ -4,7 +4,7 @@
 任务：M0-05 三平台打包（3 人日）
 状态：**通过（四类产物全部构建成功）**
 工作流：`.github/workflows/release.yml`，手动 `workflow_dispatch` + `v*` tag。
-最终 run：<https://github.com/tagecode/BiuPlayer/actions/runs/45320213684>（commit `ceb1eb6`）
+最终 run：<https://github.com/tagecode/biu-player/actions/runs/45320213684>（commit `ceb1eb6`）
 
 ## 1. 矩阵
 

@@ -142,7 +142,7 @@
 - 未实现插件/皮肤运行时，相关页面为占位。
 - 未做 10 万真实曲库与 24 小时长稳测试。
 
-[Unreleased]: https://github.com/tagecode/BiuPlayer/compare/v0.1.1...HEAD
-[0.1.1]: https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.1
-[0.1.0]: https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.0
-[0.1.0-rc.1]: https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.0-rc.1
+[Unreleased]: https://github.com/tagecode/biu-player/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/tagecode/biu-player/releases/tag/v0.1.1
+[0.1.0]: https://github.com/tagecode/biu-player/releases/tag/v0.1.0
+[0.1.0-rc.1]: https://github.com/tagecode/biu-player/releases/tag/v0.1.0-rc.1

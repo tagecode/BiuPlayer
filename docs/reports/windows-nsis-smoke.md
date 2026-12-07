@@ -75,7 +75,7 @@
 ## 正式发布产物复验：v0.1.1（2026-12-04）
 
 0.1.1 由 tag `v0.1.1` 触发 release 工作流构建，发布地址
-<https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.1>，共 16 个资产，含
+<https://github.com/tagecode/biu-player/releases/tag/v0.1.1>，共 16 个资产，含
 `BiuPlayer_0.1.1_windows_x64-setup.exe`（4,814,190 字节）与 `SHA256SUMS.txt`。
 
 拿到 CI 产物后在本机复核哈希并复跑安装冒烟：

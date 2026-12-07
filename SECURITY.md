@@ -13,7 +13,7 @@
 
 请不要在公开 issue 中描述漏洞。优先使用 GitHub 的私密漏洞报告：
 
-1. 打开 <https://github.com/tagecode/BiuPlayer/security/advisories/new>
+1. 打开 <https://github.com/tagecode/biu-player/security/advisories/new>
 2. 或仓库 **Security → Report a vulnerability**
 
 如果无法使用该入口，请通过维护者 `@tagecode` 的 GitHub 主页联系，并只提供

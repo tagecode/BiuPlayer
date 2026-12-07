@@ -75,7 +75,7 @@ pnpm test:e2e
 ```
 
 CI 新增 `e2e (browser mock)` 作业，在 ubuntu-22.04 上安装 Chromium 并执行同一套用例；run
-[45597422130](https://github.com/tagecode/BiuPlayer/actions/runs/45597422130) 四个作业全部 success。
+[45597422130](https://github.com/tagecode/biu-player/actions/runs/45597422130) 四个作业全部 success。
 
 首次 CI 失败原因是 Playwright webServer 未绑定 IPv4，Vite 监听 `localhost` 导致
 `http://127.0.0.1:4173` 不可达；已改为 `--host 127.0.0.1`。

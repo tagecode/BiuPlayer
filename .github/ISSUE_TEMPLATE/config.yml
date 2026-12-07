@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: 使用问题与讨论
-    url: https://github.com/tagecode/BiuPlayer/discussions
+    url: https://github.com/tagecode/biu-player/discussions
     about: 安装、使用、配置等问题请先到 Discussions。
   - name: 安全漏洞
-    url: https://github.com/tagecode/BiuPlayer/security/advisories/new
+    url: https://github.com/tagecode/biu-player/security/advisories/new
     about: 请不要公开披露漏洞，使用私密报告。

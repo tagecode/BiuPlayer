@@ -69,7 +69,7 @@ pnpm test:perf
 验证命令：
 
 ```
-gh attestation verify <asset> --repo tagecode/BiuPlayer
+gh attestation verify <asset> --repo tagecode/biu-player
 ```
 
 已由 release run 46441447753 验证：`checksums` 与 `attest provenance` 均 success，`sbom.spdx.json` 进入 checksums 资产；`draft release` 因手动触发无 tag 而 skipped。

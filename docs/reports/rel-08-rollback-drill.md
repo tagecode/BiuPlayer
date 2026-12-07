@@ -1,7 +1,7 @@
 # REL-08 回滚演练
 
 日期：2026-12-01  
-仓库：`tagecode/BiuPlayer`，演练基线 `4011713`（`v0.1.0` 仍为 Latest）。  
+仓库：`tagecode/biu-player`，演练基线 `4011713`（`v0.1.0` 仍为 Latest）。  
 目的：在不触碰已发布 `v0.1.0` 的前提下，演练“发布预发布版 → 发现问题 → 撤回 → 发补丁预发布 → 清理”的完整 Release 状态流转。
 
 ## 前置
@@ -30,7 +30,7 @@ gh release edit v0.1.1-rc.1-drill --draft=false --prerelease
 结果：
 
 - `isDraft=false`、`isPrerelease=true`
-- URL：https://github.com/tagecode/BiuPlayer/releases/tag/v0.1.1-rc.1-drill
+- URL：https://github.com/tagecode/biu-player/releases/tag/v0.1.1-rc.1-drill
 - `publishedAt=2026-12-01T02:45:55Z`
 - tag 指向 `401171309cc3a3e6e1d8ab426156ab73d7f1eb25`
 

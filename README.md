@@ -1,7 +1,7 @@
 # 博音 BiuPlayer
 
-[![CI](https://github.com/tagecode/BiuPlayer/actions/workflows/ci.yml/badge.svg)](https://github.com/tagecode/BiuPlayer/actions/workflows/ci.yml)
-[![Release](https://github.com/tagecode/BiuPlayer/actions/workflows/release.yml/badge.svg)](https://github.com/tagecode/BiuPlayer/actions/workflows/release.yml)
+[![CI](https://github.com/tagecode/biu-player/actions/workflows/ci.yml/badge.svg)](https://github.com/tagecode/biu-player/actions/workflows/ci.yml)
+[![Release](https://github.com/tagecode/biu-player/actions/workflows/release.yml/badge.svg)](https://github.com/tagecode/biu-player/actions/workflows/release.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 ![BiuPlayer 界面](docs/reports/assets/mvp-fixes/light-1280.png)
@@ -136,7 +136,7 @@ docs/                    产品/架构/MVP/报告
 
 ## 发布产物
 
-最近一次绿色矩阵：<https://github.com/tagecode/BiuPlayer/actions/runs/45320213684>
+最近一次绿色矩阵：<https://github.com/tagecode/biu-player/actions/runs/45320213684>
 
 - Windows：`BiuPlayer_0.1.0_windows_x64-setup.exe`、`BiuPlayer_0.1.0_windows_x64-portable.zip`
 - macOS：`BiuPlayer_0.1.0_macos_x64.dmg`、`BiuPlayer_0.1.0_macos_arm64.dmg`

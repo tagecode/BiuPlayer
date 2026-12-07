@@ -361,7 +361,7 @@ export function Settings() {
               type="button"
               className="ghost"
               onClick={() =>
-                openUrl("https://github.com/tagecode/BiuPlayer/releases").catch((error) =>
+                openUrl("https://github.com/tagecode/biu-player/releases").catch((error) =>
                   setMessage(formatError(error, t)),
                 )
               }
@@ -372,7 +372,7 @@ export function Settings() {
               type="button"
               className="ghost"
               onClick={() =>
-                openUrl("https://github.com/tagecode/BiuPlayer/blob/main/LICENSE").catch(
+                openUrl("https://github.com/tagecode/biu-player/blob/main/LICENSE").catch(
                   (error) => setMessage(formatError(error, t)),
                 )
               }
@@ -384,7 +384,7 @@ export function Settings() {
               className="ghost"
               onClick={() =>
                 openUrl(
-                  "https://github.com/tagecode/BiuPlayer/blob/main/docs/THIRD_PARTY_LICENSES.md",
+                  "https://github.com/tagecode/biu-player/blob/main/docs/THIRD_PARTY_LICENSES.md",
                 ).catch((error) => setMessage(formatError(error, t)))
               }
             >
