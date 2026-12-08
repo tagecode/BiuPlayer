@@ -132,6 +132,10 @@ jobs:
           if (-not (Test-Path "$out/portable/portable.flag")) {
             throw "portable.flag missing"
           }
+          # Apache-2.0 requires the NOTICE to travel with the binary.
+          foreach ($doc in @("LICENSE", "NOTICE", "THIRD_PARTY_LICENSES.md")) {
+            if (Test-Path $doc) { Copy-Item $doc "$out/portable/" }
+          }
           New-Item -ItemType Directory -Force -Path "$out/bundle/named" | Out-Null
           Compress-Archive -Path "$out/portable/*" `
             -DestinationPath "$out/bundle/named/BiuPlayer_${version}_windows_x64-portable.zip"
@@ -210,11 +214,37 @@ jobs:
             find artifacts -type f -print >&2
             exit 1
           fi
+          # Attribution has to travel with the binaries; the license texts
+          # themselves stay in the repository under LICENSES/.
+          cp LICENSE NOTICE THIRD_PARTY_LICENSES.md release/
           cd release
-          sha256sum BiuPlayer_* sbom.spdx.json > SHA256SUMS.txt
+          require_one() {
+            local label="$1" pattern="$2" matches count
+            matches=$(compgen -G "${pattern}" || true)
+            count=0
+            if [ -n "${matches}" ]; then
+              count=$(printf '%s\n' "${matches}" | wc -l | tr -d ' ')
+            fi
+            if [ "${count}" -ne 1 ]; then
+              echo "expected exactly one ${label} (${pattern}), found ${count}" >&2
+              ls -la >&2
+              exit 1
+            fi
+            echo "ok: ${label}"
+          }
+          require_one "windows setup" "BiuPlayer_*_windows_x64-setup.exe"
+          require_one "windows portable zip" "BiuPlayer_*_windows_x64-portable.zip"
+          require_one "macOS universal dmg" "BiuPlayer_*_macos_universal.dmg"
+          require_one "linux AppImage" "BiuPlayer_*_linux_x64.AppImage"
+          require_one "linux deb" "BiuPlayer_*_linux_x64.deb"
+          require_one "linux rpm" "BiuPlayer_*_linux_x64.rpm"
+          sha256sum BiuPlayer_* LICENSE NOTICE THIRD_PARTY_LICENSES.md sbom.spdx.json > SHA256SUMS.txt
           unexpected=$(find . -type f \
             ! -name 'BiuPlayer_*' \
             ! -name 'sbom.spdx.json' \
+            ! -name 'LICENSE' \
+            ! -name 'NOTICE' \
+            ! -name 'THIRD_PARTY_LICENSES.md' \
             ! -name 'SHA256SUMS.txt' \
             -printf '%P\n')
           if [ -n "${unexpected}" ]; then

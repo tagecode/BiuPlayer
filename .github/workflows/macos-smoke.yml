@@ -1,0 +1,105 @@
+name: macos smoke
+
+# ci.yml no longer runs macOS because GitHub's hosted arm64 pool keeps
+# cancelling those jobs before they start. That leaves the macOS bundling path
+# unexercised until a release tag, so a cheap build runs weekly (and on demand)
+# to catch breakage between releases.
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-smoke
+  cancel-in-progress: false
+
+jobs:
+  universal-build:
+    name: universal dmg
+    runs-on: macos-latest
+    timeout-minutes: 90
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: actions-rust-lang/setup-rust-toolchain@v1
+        with:
+          toolchain: 1.99.1
+          target: aarch64-apple-darwin,x86_64-apple-darwin
+          cache: "false"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+          key: universal-apple-darwin
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build universal dmg
+        run: pnpm tauri build --target universal-apple-darwin --bundles dmg
+
+      - name: Verify universal app binary
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="src-tauri/target/universal-apple-darwin/release/bundle/macos"
+          bin=$(find "$root" -type f -path '*/Contents/MacOS/biuplayer' | head -n 1)
+          if [ -z "${bin}" ]; then
+            echo "macOS app binary not found under ${root}" >&2
+            find "$root" -maxdepth 4 -print >&2 || true
+            exit 1
+          fi
+          archs=$(lipo -archs "${bin}")
+          echo "binary=${bin}"
+          echo "archs=${archs}"
+          for need in x86_64 arm64; do
+            case " ${archs} " in
+              *" ${need} "*) ;;
+              *)
+                echo "universal build is missing ${need}" >&2
+                exit 1
+                ;;
+            esac
+          done
+
+      - name: Mount dmg and check the app bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          dmg=$(find src-tauri/target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' | head -n 1)
+          if [ -z "${dmg}" ]; then
+            echo "no dmg produced" >&2
+            exit 1
+          fi
+          echo "dmg=${dmg}"
+          mount=$(mktemp -d)
+          hdiutil attach "${dmg}" -nobrowse -readonly -mountpoint "${mount}" > /dev/null
+          trap 'hdiutil detach "${mount}" > /dev/null 2>&1 || true' EXIT
+          ls -la "${mount}"
+          if [ ! -d "${mount}/BiuPlayer.app" ]; then
+            echo "BiuPlayer.app missing from ${dmg}" >&2
+            exit 1
+          fi
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "${mount}/BiuPlayer.app/Contents/Info.plist"
+
+      - name: Upload dmg
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-smoke-dmg
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 7

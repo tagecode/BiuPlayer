@@ -4,6 +4,23 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 发布资产只保留安装包、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md`、`SHA256SUMS.txt` 与 `sbom.spdx.json`；许可证正文仍在仓库 `LICENSES/`，不再把 `README.md` 等重复文件作为 Release 资产上传。
+- Windows 绿色版 zip 内附 `LICENSE`、`NOTICE` 与 `THIRD_PARTY_LICENSES.md`，便于离线分发时保留署名与 MIT 许可声明。
+- macOS 改为单个 universal dmg（`BiuPlayer_<version>_macos_universal.dmg`），打包后用 `lipo` 校验 arm64 + x86_64 双架构；v0.1.1 及更早版本仍是 x64/arm64 两个 dmg。
+- `@tauri-apps/*` npm 包与 `tauri*` crate 锁定到当前补丁线（api 2.12.5 / cli 2.12.6 / tauri 2.12.7 等），Dependabot 忽略这两组依赖，改由人工成对升级。
+
+### Fixed
+
+- 新增 `retry starved runners` 工作流：ci 因托管 runner 未分配而失败或取消时，自动重跑从未拿到机器的 job。`gh run rerun --failed` 不会重跑 cancelled 的 job，因此按 job 逐个重跑，并限制最多重试到第 3 次。
+
+### CI
+
+- checksums 步骤断言每个平台恰好一个产物（Windows setup/绿色版 zip、macOS universal dmg、Linux AppImage/deb/rpm），缺少或重名直接失败。
+- 新增每周一 03:00 UTC 的 macOS universal 构建冒烟 `macos-smoke.yml`（可手动触发），校验双架构、挂载 dmg 并检查 `BiuPlayer.app`，弥补 ci 不再跑 macOS 的空白。
+- `ci.yml` 不再跑 macOS：托管 arm64 runner 会在 15 分钟内以 “not acquired by Runner” 取消（run 47835454585，两次），Rust 检查保留 Ubuntu/Windows 两平台。
+
 ## [0.1.1] - 2026-12-04
 
 ### Added

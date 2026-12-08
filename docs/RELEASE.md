@@ -34,8 +34,10 @@ git push origin v0.1.0
 `release.yml`：
 
 1. `build`：Windows NSIS + 绿色 zip、macOS universal dmg（同一文件含 Apple Silicon 与 Intel）、Linux AppImage/deb/rpm。产物名为 `BiuPlayer_<version>_<os>_<arch>`，macOS 为 `BiuPlayer_<version>_macos_universal.dmg`。版本取自 `package.json`，`pnpm check:version` 保证三处清单一致。
-2. `checksums`：只汇总安装包和 `sbom.spdx.json`，生成 `SHA256SUMS.txt`。许可证文本留在仓库，不上传到 Release。
-3. `release`：仅在 tag 上运行，校验 tag 与 `package.json` 版本一致，从 `CHANGELOG.md` 提取对应版本段落作为正文，创建 **draft** Release，只附安装包、`SHA256SUMS.txt` 和 `sbom.spdx.json`。
+2. `checksums`：汇总各平台安装包、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md` 与 `sbom.spdx.json`，生成 `SHA256SUMS.txt`；并断言每个平台恰好一个产物（Windows setup/绿色版 zip、macOS universal dmg、Linux AppImage/deb/rpm），缺失或重名直接失败。完整许可证正文仍留在仓库 `LICENSES/`，不再上传 `README.md` 等重复文本。
+3. `release`：仅在 tag 上运行，校验 tag 与 `package.json` 版本一致，从 `CHANGELOG.md` 提取对应版本段落作为正文，创建 **draft** Release，只附安装包、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md`、`SHA256SUMS.txt` 和 `sbom.spdx.json`。
+
+`macos-smoke.yml`：每周一 03:00 UTC（也可手动触发）构建 universal dmg，用 `lipo` 校验 arm64 + x86_64，挂载 dmg 并检查 `BiuPlayer.app`。`ci.yml` 不再跑 macOS，发版前的 macOS 回归由这条冒烟覆盖。
 
 ## 发布草稿
 
