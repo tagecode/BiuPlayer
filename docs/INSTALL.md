@@ -20,7 +20,7 @@
 
 ## macOS
 
-1. 下载对应架构的 dmg：Intel 用 `BiuPlayer_0.1.0_macos_x64.dmg`，Apple Silicon 用 `BiuPlayer_0.1.0_macos_arm64.dmg`。
+1. 下载 `BiuPlayer_<version>_macos_universal.dmg`。同一镜像包含 Apple Silicon（arm64）和 Intel（x86_64），系统会运行对应切片。v0.1.1 及更早版本仍是分开的 `macos_x64` / `macos_arm64` 两个 dmg。
 2. 打开 dmg，把 `BiuPlayer.app` 拖到“应用程序”。
 3. 首次启动右键应用 →“打开”，或执行：
 

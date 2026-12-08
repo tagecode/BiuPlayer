@@ -21,7 +21,7 @@ name = "biuplayer_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
-tauri-build = { version = "2", features = [] }
+tauri-build = { version = "~2.7.6", features = [] }
 
 [dependencies]
 biu-core = { path = "crates/biu-core" }
@@ -36,7 +36,7 @@ biu-ipc = { path = "crates/biu-ipc" }
 # STATUS_ENTRYPOINT_NOT_FOUND before running a single test. Dropping the
 # feature falls back to `MessageBoxW` for Tauri's own error dialog and keeps
 # the whole test suite runnable on Windows.
-tauri = { version = "2", default-features = false, features = [
+tauri = { version = "~2.12.7", default-features = false, features = [
     "wry",
     "compression",
     "dynamic-acl",
@@ -44,10 +44,10 @@ tauri = { version = "2", default-features = false, features = [
     "dbus",
     "tray-icon",
 ] }
-tauri-plugin-opener = "2"
-tauri-plugin-dialog = "2"
-tauri-plugin-single-instance = "2"
-tauri-plugin-window-state = "2"
+tauri-plugin-opener = "~2.7.3"
+tauri-plugin-dialog = "~2.8.4"
+tauri-plugin-single-instance = "~2.5.5"
+tauri-plugin-window-state = "~2.5.0"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 specta = { version = "=2.0.0-rc.28", features = ["derive"] }
@@ -61,7 +61,7 @@ base64 = "0.22"
 
 [dev-dependencies]
 lofty = "0.22"
-tauri = { version = "2", default-features = false, features = ["test"] }
+tauri = { version = "~2.12.7", default-features = false, features = ["test"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

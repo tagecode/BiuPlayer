@@ -1,0 +1,96 @@
+name: retry starved runners
+
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: retry-starved-${{ github.event.workflow_run.id }}
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    name: rerun unacquired runners
+    # A job that never got a runner ends the run as "cancelled" (not always
+    # "failure"), so both conclusions have to be considered. The attempt guard
+    # stops the retry from looping when the pool stays saturated.
+    if: >-
+      (github.event.workflow_run.conclusion == 'failure' ||
+      github.event.workflow_run.conclusion == 'cancelled') &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Rerun jobs that never received a runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          newer=$(gh run list \
+            --repo "$GITHUB_REPOSITORY" \
+            --workflow ci.yml \
+            --branch "$HEAD_BRANCH" \
+            --limit 20 \
+            --json databaseId,headSha \
+            --jq "[.[] | select(.databaseId > ${RUN_ID} and .headSha != \"${HEAD_SHA}\")] | length")
+          if [ "$newer" != "0" ]; then
+            echo "a newer commit is already queued on ${HEAD_BRANCH}; skipping"
+            exit 0
+          fi
+
+          starved=""
+          real=0
+          while IFS=$'\t' read -r id conclusion steps check_url; do
+            [ -z "${id}" ] && continue
+            case "$conclusion" in
+              failure|cancelled) ;;
+              *) continue ;;
+            esac
+            if [ "$steps" != "0" ]; then
+              echo "job ${id} ${conclusion} after ${steps} steps"
+              real=$((real + 1))
+              continue
+            fi
+            # job id != check-run id; the annotation API needs the latter.
+            notes=""
+            if [ -n "${check_url}" ]; then
+              check_run="${check_url##*/}"
+              notes=$(gh api \
+                "repos/${GITHUB_REPOSITORY}/check-runs/${check_run}/annotations" \
+                --jq '[.[].message] | join("\n")' 2>/dev/null || true)
+            fi
+            if printf '%s\n' "$notes" | grep -q "not acquired by Runner"; then
+              echo "job ${id} was never acquired"
+              starved="${starved} ${id}"
+            elif [ -z "${notes}" ]; then
+              echo "job ${id} ${conclusion} with zero steps and no annotations; treating as infrastructure"
+              starved="${starved} ${id}"
+            else
+              echo "job ${id} stopped without the runner-capacity annotation"
+              real=$((real + 1))
+            fi
+          done < <(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" \
+            --jq '.jobs[] | [.id, .conclusion, (.steps | length), (.check_run_url // "")] | @tsv')
+
+          if [ -z "${starved}" ]; then
+            echo "no starved jobs"
+            exit 0
+          fi
+          if [ "$real" -ne 0 ]; then
+            echo "run also has real failures; not rerunning"
+            exit 0
+          fi
+          # `gh run rerun --failed` skips cancelled jobs, so rerun each starved
+          # job directly instead of the whole run.
+          for job in ${starved}; do
+            echo "rerunning job ${job}"
+            gh api --method POST "repos/${GITHUB_REPOSITORY}/actions/jobs/${job}/rerun" > /dev/null
+          done
+          echo "rerun requested for:${starved} (attempt ${{ github.event.workflow_run.run_attempt }})"

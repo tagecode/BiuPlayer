@@ -33,9 +33,9 @@ git push origin v0.1.0
 
 `release.yml`：
 
-1. `build`：Windows NSIS + 绿色 zip、macOS x64/arm64 dmg、Linux AppImage/deb/rpm；产物体积名统一为 `BiuPlayer_<version>_<os>_<arch>`（版本取自 `package.json`，`pnpm check:version` 保证三处清单一致）。
-2. `checksums`：汇总所有产物，生成 `SHA256SUMS.txt`。
-3. `release`：仅在 tag 上运行，校验 tag 与 `package.json` 版本一致，从 `CHANGELOG.md` 提取对应版本段落作为正文，创建 **draft** Release，附全部产物与校验文件。
+1. `build`：Windows NSIS + 绿色 zip、macOS universal dmg（同一文件含 Apple Silicon 与 Intel）、Linux AppImage/deb/rpm。产物名为 `BiuPlayer_<version>_<os>_<arch>`，macOS 为 `BiuPlayer_<version>_macos_universal.dmg`。版本取自 `package.json`，`pnpm check:version` 保证三处清单一致。
+2. `checksums`：只汇总安装包和 `sbom.spdx.json`，生成 `SHA256SUMS.txt`。许可证文本留在仓库，不上传到 Release。
+3. `release`：仅在 tag 上运行，校验 tag 与 `package.json` 版本一致，从 `CHANGELOG.md` 提取对应版本段落作为正文，创建 **draft** Release，只附安装包、`SHA256SUMS.txt` 和 `sbom.spdx.json`。
 
 ## 发布草稿
 

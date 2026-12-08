@@ -4,8 +4,8 @@ BiuPlayer 本体以 **MIT** 发布（见根目录 `LICENSE`）。应用分发的
 本文件按运行时依赖列出主要项目与许可证，完整依赖树与版本以仓库中的
 `package.json`、`pnpm-lock.yaml`、`src-tauri/Cargo.lock` 为准。
 
-完整许可证文本随 Release 分发，位于 `LICENSES/`：
-`MIT.txt`、`Apache-2.0.txt`、`MPL-2.0.txt`。若某依赖的许可证不在上述三种之列，
+完整许可证文本在仓库 `LICENSES/`：
+`MIT.txt`、`Apache-2.0.txt`、`MPL-2.0.txt`。Release 只附带安装包、`SHA256SUMS.txt` 和 `sbom.spdx.json`，不再单独上传这些文本。若某依赖的许可证不在上述三种之列，
 以该依赖自身附带的 LICENSE 为准；发行前应重新生成依赖清单并复核。
 
 本文件不构成法律意见。发现遗漏请开 issue 或按 `SECURITY.md` 私密报告。

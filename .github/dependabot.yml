@@ -5,9 +5,15 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    # Tauri's CLI rejects an npm/crate minor mismatch. These move only in a
+    # paired bump, not in the general frontend group.
+    ignore:
+      - dependency-name: "@tauri-apps/*"
     groups:
       frontend:
         patterns: ["*"]
+        exclude-patterns:
+          - "@tauri-apps/*"
         update-types: ["minor", "patch"]
 
   - package-ecosystem: cargo
@@ -15,9 +21,15 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "tauri"
+      - dependency-name: "tauri-*"
     groups:
       rust:
         patterns: ["*"]
+        exclude-patterns:
+          - "tauri"
+          - "tauri-*"
         update-types: ["minor", "patch"]
 
   - package-ecosystem: github-actions

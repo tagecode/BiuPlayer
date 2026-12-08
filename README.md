@@ -139,7 +139,7 @@ docs/                    产品/架构/MVP/报告
 最近一次绿色矩阵：<https://github.com/tagecode/biu-player/actions/runs/45320213684>
 
 - Windows：`BiuPlayer_0.1.0_windows_x64-setup.exe`、`BiuPlayer_0.1.0_windows_x64-portable.zip`
-- macOS：`BiuPlayer_0.1.0_macos_x64.dmg`、`BiuPlayer_0.1.0_macos_arm64.dmg`
+- macOS：`BiuPlayer_<version>_macos_universal.dmg`（Apple Silicon 与 Intel 通用；v0.1.1 及更早是分开的两个 dmg）
 - Linux：`BiuPlayer_0.1.0_linux_x64.AppImage`、`.deb`、`.rpm`
 
 > 产物未签名/未公证；macOS 需右键打开或清除 quarantine；Windows 需要 WebView2。

@@ -22,28 +22,26 @@ jobs:
         include:
           - os: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
+            rust_targets: x86_64-unknown-linux-gnu
             bundles: appimage,deb,rpm
             name: linux-x64
             platform: linux
             arch: x64
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+            rust_targets: x86_64-pc-windows-msvc
             bundles: nsis
             name: windows-x64
             platform: windows
             arch: x64
+          # One fat dmg: Apple Silicon runners cross-compile x86_64 and lipo both slices.
           - os: macos-latest
-            target: x86_64-apple-darwin
+            target: universal-apple-darwin
+            rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
             bundles: dmg
-            name: macos-x64
+            name: macos-universal
             platform: macos
-            arch: x64
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            bundles: dmg
-            name: macos-arm64
-            platform: macos
-            arch: arm64
+            arch: universal
     runs-on: ${{ matrix.os }}
     env:
       CI: "true"
@@ -75,7 +73,9 @@ jobs:
       - uses: actions-rust-lang/setup-rust-toolchain@v1
         with:
           toolchain: 1.99.1
-          target: ${{ matrix.target }}
+          # universal-apple-darwin is a Tauri target, not a rustup triple.
+          target: ${{ matrix.rust_targets || matrix.target }}
+          cache: "false"
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -91,6 +91,31 @@ jobs:
 
       - name: Build bundles
         run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+
+      - name: Verify macOS universal binary
+        if: matrix.arch == 'universal'
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="src-tauri/target/${{ matrix.target }}/release/bundle/macos"
+          bin=$(find "$root" -type f -path '*/Contents/MacOS/biuplayer' | head -n 1)
+          if [ -z "${bin}" ]; then
+            echo "macOS app binary not found under ${root}" >&2
+            find "src-tauri/target/${{ matrix.target }}/release/bundle" -maxdepth 5 -print >&2 || true
+            exit 1
+          fi
+          archs=$(lipo -archs "${bin}")
+          echo "binary=${bin}"
+          echo "archs=${archs}"
+          for need in x86_64 arm64; do
+            case " ${archs} " in
+              *" ${need} "*) ;;
+              *)
+                echo "universal build is missing ${need}" >&2
+                exit 1
+                ;;
+            esac
+          done
 
       - name: Package portable zip (Windows)
         if: matrix.platform == 'windows'
@@ -124,8 +149,8 @@ jobs:
             windows-x64)
               cp "$out/nsis/"*.exe "$out/named/BiuPlayer_${version}_windows_x64-setup.exe"
               ;;
-            macos-x64|macos-arm64)
-              cp "$out/dmg/"*.dmg "$out/named/BiuPlayer_${version}_${platform}_${arch}.dmg"
+            macos-universal)
+              cp "$out/dmg/"*.dmg "$out/named/BiuPlayer_${version}_macos_universal.dmg"
               ;;
             linux-x64)
               cp "$out/appimage/"*.AppImage "$out/named/BiuPlayer_${version}_linux_x64.AppImage"
@@ -174,15 +199,29 @@ jobs:
           output-file: release/sbom.spdx.json
           upload-artifact: false
 
-      - name: Generate SHA256SUMS with legal files
+      - name: Assemble distributable assets
+        shell: bash
         run: |
+          set -euo pipefail
           mkdir -p release
-          find artifacts -type f -exec cp {} release/ \;
-          cp LICENSE NOTICE README.md release/
-          cp docs/THIRD_PARTY_LICENSES.md release/
-          cp LICENSES/*.txt release/
+          find artifacts -type f -name 'BiuPlayer_*' -exec cp {} release/ \;
+          if ! compgen -G "release/BiuPlayer_*" > /dev/null; then
+            echo "no BiuPlayer bundles found in artifacts" >&2
+            find artifacts -type f -print >&2
+            exit 1
+          fi
           cd release
-          sha256sum * > SHA256SUMS.txt
+          sha256sum BiuPlayer_* sbom.spdx.json > SHA256SUMS.txt
+          unexpected=$(find . -type f \
+            ! -name 'BiuPlayer_*' \
+            ! -name 'sbom.spdx.json' \
+            ! -name 'SHA256SUMS.txt' \
+            -printf '%P\n')
+          if [ -n "${unexpected}" ]; then
+            echo "refusing to publish non-distributable files:" >&2
+            echo "${unexpected}" >&2
+            exit 1
+          fi
           cat SHA256SUMS.txt
 
       - uses: actions/upload-artifact@v4
@@ -231,20 +270,8 @@ jobs:
 
       - uses: actions/download-artifact@v4
         with:
-          path: artifacts
-          pattern: biuplayer-*
-          merge-multiple: true
-
-      - uses: actions/download-artifact@v4
-        with:
           name: checksums
-          path: checksums
-
-      - name: Collect release assets
-        run: |
-          mkdir -p release
-          find artifacts -type f -exec cp {} release/ \;
-          cp checksums/* release/
+          path: release
 
       - name: Extract changelog section
         shell: bash
