@@ -52,19 +52,38 @@ jobs:
       - name: Build universal dmg
         run: pnpm tauri build --target universal-apple-darwin --bundles dmg
 
-      - name: Verify universal app binary
+      # tauri 生成 dmg 后会删除 bundle/macos 下的 .app，因此统一挂载 dmg 校验。
+      - name: Mount dmg and verify universal binary
         shell: bash
         run: |
           set -euo pipefail
-          root="src-tauri/target/universal-apple-darwin/release/bundle/macos"
-          bin=$(find "$root" -type f -path '*/Contents/MacOS/biuplayer' | head -n 1)
-          if [ -z "${bin}" ]; then
-            echo "macOS app binary not found under ${root}" >&2
-            find "$root" -maxdepth 4 -print >&2 || true
+          dmg=$(find src-tauri/target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' | head -n 1)
+          if [ -z "${dmg}" ]; then
+            echo "no dmg produced" >&2
             exit 1
           fi
-          archs=$(lipo -archs "${bin}")
+          echo "dmg=${dmg}"
+          hdiutil verify "${dmg}"
+          mount=$(mktemp -d)
+          hdiutil attach -nobrowse -readonly -mountpoint "${mount}" "${dmg}" > /dev/null
+          trap 'hdiutil detach "${mount}" > /dev/null 2>&1 || true; rm -rf "${mount}"' EXIT
+          app=$(find "${mount}" -maxdepth 2 -type d -name '*.app' | head -n 1)
+          if [ -z "${app}" ]; then
+            echo "app bundle missing from ${dmg}" >&2
+            ls -la "${mount}" >&2 || true
+            exit 1
+          fi
+          exe=$(plutil -extract CFBundleExecutable raw "${app}/Contents/Info.plist")
+          bin="${app}/Contents/MacOS/${exe}"
+          if [ ! -f "${bin}" ]; then
+            echo "binary missing: ${bin}" >&2
+            ls -la "${app}/Contents/MacOS" >&2 || true
+            exit 1
+          fi
           echo "binary=${bin}"
+          file "${bin}"
+          lipo -info "${bin}"
+          archs=$(lipo -archs "${bin}")
           echo "archs=${archs}"
           for need in x86_64 arm64; do
             case " ${archs} " in
@@ -75,26 +94,6 @@ jobs:
                 ;;
             esac
           done
-
-      - name: Mount dmg and check the app bundle
-        shell: bash
-        run: |
-          set -euo pipefail
-          dmg=$(find src-tauri/target/universal-apple-darwin/release/bundle/dmg -name '*.dmg' | head -n 1)
-          if [ -z "${dmg}" ]; then
-            echo "no dmg produced" >&2
-            exit 1
-          fi
-          echo "dmg=${dmg}"
-          mount=$(mktemp -d)
-          hdiutil attach "${dmg}" -nobrowse -readonly -mountpoint "${mount}" > /dev/null
-          trap 'hdiutil detach "${mount}" > /dev/null 2>&1 || true' EXIT
-          ls -la "${mount}"
-          if [ ! -d "${mount}/BiuPlayer.app" ]; then
-            echo "BiuPlayer.app missing from ${dmg}" >&2
-            exit 1
-          fi
-          /usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "${mount}/BiuPlayer.app/Contents/Info.plist"
 
       - name: Upload dmg
         uses: actions/upload-artifact@v4

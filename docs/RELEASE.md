@@ -33,12 +33,12 @@ git push origin v0.1.0
 
 `release.yml`：
 
-1. `build`：Windows NSIS + 绿色 zip、macOS universal dmg（同一文件含 Apple Silicon 与 Intel）、Linux AppImage/deb/rpm。产物名为 `BiuPlayer_<version>_<os>_<arch>`，macOS 为 `BiuPlayer_<version>_macos_universal.dmg`。版本取自 `package.json`，`pnpm check:version` 保证三处清单一致。构建后在 runner 内校验产物：deb/rpm 包含 `usr/bin/biuplayer` 并打印元数据与 glibc 符号版本，AppImage 可执行，绿色 zip 含 `biuplayer.exe` + `portable.flag`，macOS 二进制 `lipo` 同时含 `x86_64`/`arm64`。
+1. `build`：Windows NSIS + 绿色 zip、macOS universal dmg（同一文件含 Apple Silicon 与 Intel）、Linux AppImage/deb/rpm。产物名为 `BiuPlayer_<version>_<os>_<arch>`，macOS 为 `BiuPlayer_<version>_macos_universal.dmg`。版本取自 `package.json`，`pnpm check:version` 保证三处清单一致。构建后在 runner 内校验产物：deb/rpm 包含 `usr/bin/biuplayer` 并打印元数据与 glibc 符号版本，AppImage 可执行，绿色 zip 含 `biuplayer.exe` + `portable.flag`，macOS 挂载 dmg 后对 app 内二进制 `lipo` 校验同时含 `x86_64`/`arm64`（tauri 出 dmg 后会删除中间 `.app`，不能直接检查 `bundle/macos`）。
 2. `checksums`：汇总各平台安装包、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md` 与 `sbom.spdx.json`，生成 `SHA256SUMS.txt`；并断言每个平台恰好一个产物（Windows setup/绿色版 zip、macOS universal dmg、Linux AppImage/deb/rpm），缺失或重名直接失败。完整许可证正文仍留在仓库 `LICENSES/`，不再上传 `README.md` 等重复文本。
 3. `linux-smoke`：在 `ubuntu-22.04` 上安装 deb，检查 `ldd` 无未解析库，再用 `dbus-run-session + xvfb-run` 启动 20s 不崩溃；证明 Linux 产物能在 22.04 运行时依赖下启动。该作业失败会阻塞 `release`。
 4. `release`：仅在 tag 上运行，校验 tag 与 `package.json` 版本一致，从 `CHANGELOG.md` 提取对应版本段落作为正文，创建 **draft** Release，只附安装包、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md`、`SHA256SUMS.txt` 和 `sbom.spdx.json`。
 
-`macos-smoke.yml`：每周一 03:00 UTC（也可手动触发）构建 universal dmg，用 `lipo` 校验 arm64 + x86_64，挂载 dmg 并检查 `BiuPlayer.app`。`ci.yml` 不再跑 macOS，发版前的 macOS 回归由这条冒烟覆盖。
+`macos-smoke.yml`：每周一 03:00 UTC（也可手动触发）构建 universal dmg，挂载 dmg 后用 `lipo` 校验二进制同时含 arm64 与 x86_64。`ci.yml` 不再跑 macOS，发版前的 macOS 回归由这条冒烟覆盖。
 
 ## 发布草稿
 

@@ -92,16 +92,28 @@ jobs:
       - name: Build bundles
         run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
 
-      - name: Verify macOS universal binary
+      # tauri 在生成 dmg 后会删除 bundle/macos 下的 .app，因此必须挂载 dmg 校验内部二进制。
+      - name: Verify macOS universal dmg
         if: matrix.arch == 'universal'
         shell: bash
         run: |
           set -euo pipefail
-          root="src-tauri/target/${{ matrix.target }}/release/bundle/macos"
-          app=$(find "$root" -maxdepth 2 -type d -name '*.app' | head -n 1)
-          if [ -z "${app}" ]; then
-            echo "macOS .app bundle not found under ${root}" >&2
+          root="src-tauri/target/${{ matrix.target }}/release/bundle/dmg"
+          dmg=$(ls "$root"/BiuPlayer_*.dmg | head -n 1)
+          if [ -z "${dmg}" ]; then
+            echo "macOS dmg not found under ${root}" >&2
             find "src-tauri/target/${{ matrix.target }}/release/bundle" -maxdepth 5 -print >&2 || true
+            exit 1
+          fi
+          echo "dmg=${dmg}"
+          hdiutil verify "${dmg}"
+          mnt=$(mktemp -d)
+          trap 'hdiutil detach "${mnt}" >/dev/null 2>&1 || true; rm -rf "${mnt}"' EXIT
+          hdiutil attach -nobrowse -readonly -mountpoint "${mnt}" "${dmg}" >/dev/null
+          app=$(find "${mnt}" -maxdepth 2 -type d -name '*.app' | head -n 1)
+          if [ -z "${app}" ]; then
+            echo "macOS .app bundle not found inside ${dmg}" >&2
+            ls -la "${mnt}" >&2 || true
             exit 1
           fi
           exe=$(plutil -extract CFBundleExecutable raw "${app}/Contents/Info.plist" 2>/dev/null || true)
