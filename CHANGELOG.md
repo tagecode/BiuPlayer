@@ -41,6 +41,12 @@
 - 补齐 AUD-02 损坏文件队列跳过、AUD-11 播放控制延迟、PL-03 1 万条播放列表拖拽/滚动、PL-08 1000 项队列性能的本机证据，见 `docs/reports/validation-batch1.md`。
 - release workflow 增加 SPDX SBOM 与 `attest-build-provenance` 来源证明（REL-07），release run 46441447753 验证通过。
 
+### Known limitations
+
+- 仍有 7 项 P0 因环境/硬件未完成验收，功能已实现、不是缺陷：AUD-04（USB 声卡热插拔）、UI-08（双屏 150%）、SYS-10（跨机便携启动）、NET-04（pcap 抓包）、REL-03（干净机安装）、REL-04（Apple Silicon 真机）、REL-05（Ubuntu 24.04/Wayland）；详见 `docs/reports/remaining-validation-plan.md`。
+- 安装包未做代码签名：Windows SmartScreen、macOS Gatekeeper 会提示。
+- 空库冷启动 ≤2s 与连续切歌 1000 次尚无证据文件，待补测。
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

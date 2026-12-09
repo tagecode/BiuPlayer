@@ -1,7 +1,7 @@
 # MVP 剩余 7 项部分验收的处理方案
 
-> 基线：v0.1.0（tag `72c9a8a`）；2026-12-01 复核 43✅ / 8🟡 / 0⛔  
-> 日期：2026-11-30（更新 2026-12-01）  
+> 基线：v0.1.1（tag `c3755b6`）；2026-12-09 复核 44✅ / 7🟡 / 0⛔  
+> 日期：2026-11-30（更新 2026-12-09）  
 > 关联：[mvp-acceptance-matrix.md](mvp-acceptance-matrix.md)、[Mvp.md](../Mvp.md) §7.5
 >
 > 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。2026-12-01 第二轮本地复验补齐 REL-03 安装/卸载与覆盖升级、UI-15 播放 CPU、NET-04 18 分钟与 24h 零出站采样、SYS-10 同机拷贝证据（见 [windows-round2-verification.md](windows-round2-verification.md)）；UI-15 已于 2026-12-04 以 8.24h 连续播放数据关闭。v0.1.1 已于 2026-12-04 正式发布（release 工作流构建 16 个资产，并对 Windows 发布产物核对 SHA256、复验安装/卸载 11/11）。本文件保留剩余 7 项及后续批次。
@@ -98,3 +98,14 @@ NET-04 的 24h 采样已完成（2026-12-03 21:42 → 12-04 21:53，1438 次全 
 3. `validation: release hardening` — AUD-02、LIB-01、REL-07
 
 每个 epic 用 checklist 列对应项，关一项勾一项；矩阵作为唯一事实来源。
+
+## 补测项（§1.2 成功标准，未纳入 51 项矩阵）
+
+以下两项是 [Mvp.md](../Mvp.md) §1.2 的量化成功标准，但没有对应的验收矩阵行和证据文件，单独跟踪：
+
+| 补测项 | 目标 | 方法 | 估时 | 状态 |
+| --- | --- | --- | --- | --- |
+| 空库冷启动 | 冷启动到可交互 ≤ 2s | 三平台各 3 次取中位数，从进程启动到首帧绘制完成（WebView2/WKWebView 就绪） | 0.5 人日 | 待补测 |
+| 连续切歌 1000 次 | 不崩溃、内存无单调增长 | 自动化脚本连续 `play_next` 1000 次，记录 RSS 与错误计数 | 0.5 人日 | 待补测 |
+
+关闭口径：结果文件写入 `docs/reports/`（含命令、日期、机器、数值），矩阵不加行，在 §1.2 的“验证方式”列改为已测并链接证据。
