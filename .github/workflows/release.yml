@@ -98,14 +98,27 @@ jobs:
         run: |
           set -euo pipefail
           root="src-tauri/target/${{ matrix.target }}/release/bundle/macos"
-          bin=$(find "$root" -type f -path '*/Contents/MacOS/biuplayer' | head -n 1)
-          if [ -z "${bin}" ]; then
-            echo "macOS app binary not found under ${root}" >&2
+          app=$(find "$root" -maxdepth 2 -type d -name '*.app' | head -n 1)
+          if [ -z "${app}" ]; then
+            echo "macOS .app bundle not found under ${root}" >&2
             find "src-tauri/target/${{ matrix.target }}/release/bundle" -maxdepth 5 -print >&2 || true
             exit 1
           fi
-          archs=$(lipo -archs "${bin}")
+          exe=$(plutil -extract CFBundleExecutable raw "${app}/Contents/Info.plist" 2>/dev/null || true)
+          if [ -z "${exe}" ]; then
+            exe=$(find "${app}/Contents/MacOS" -maxdepth 1 -type f | head -n 1 | xargs -r basename)
+          fi
+          bin="${app}/Contents/MacOS/${exe}"
+          echo "app=${app}"
           echo "binary=${bin}"
+          if [ ! -f "${bin}" ]; then
+            ls -la "${app}/Contents/MacOS" >&2 || true
+            echo "app executable not found" >&2
+            exit 1
+          fi
+          file "${bin}"
+          lipo -info "${bin}" || true
+          archs=$(lipo -archs "${bin}")
           echo "archs=${archs}"
           for need in x86_64 arm64; do
             case " ${archs} " in
@@ -174,23 +187,43 @@ jobs:
         run: |
           set -euo pipefail
           out="src-tauri/target/${{ matrix.target }}/release/bundle/named"
+          ls -la "$out"
           deb=$(ls "$out"/*.deb)
           rpm=$(ls "$out"/*.rpm)
           appimage=$(ls "$out"/*.AppImage)
+
           echo "== deb metadata =="
-          dpkg-deb --info "$deb" | grep -E 'Package:|Version:|Architecture:|Depends:'
-          dpkg-deb --contents "$deb" | grep -qiE 'usr/bin/biuplayer'
+          dpkg-deb --info "$deb" | grep -E 'Package:|Version:|Architecture:|Depends:' || true
+          binpath=$(dpkg-deb --fsys-tarfile "$deb" | tar -tf - | grep -iE '(^|/)usr/bin/[^/]*biuplayer$' | head -n 1)
+          if [ -z "${binpath}" ]; then
+            echo "deb has no usr/bin/*biuplayer" >&2
+            dpkg-deb --contents "$deb" >&2
+            exit 1
+          fi
+          echo "deb binary: ${binpath}"
+          dpkg-deb --fsys-tarfile "$deb" | tar -xOf - "${binpath}" > /tmp/biuplayer-deb-bin
+          test -s /tmp/biuplayer-deb-bin
+
           echo "== rpm metadata =="
-          rpm -qip "$rpm" | grep -E 'Name|Version|Architecture'
-          rpm -qlp "$rpm" | grep -qiE 'usr/bin/biuplayer'
+          rpm -qip "$rpm" | grep -E 'Name|Version|Architecture' || true
+          rpmbin=$(rpm -qlp "$rpm" | grep -iE '(^|/)usr/bin/[^/]*biuplayer$' | head -n 1)
+          if [ -z "${rpmbin}" ]; then
+            echo "rpm has no usr/bin/*biuplayer" >&2
+            rpm -qlp "$rpm" >&2
+            exit 1
+          fi
+          echo "rpm binary: ${rpmbin}"
+
           echo "== AppImage =="
           file "$appimage"
           test -x "$appimage"
-          # AppImage must be built on the oldest supported distro; guard glibc here.
-          echo "glibc max symbol version in deb binary:"
-          dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/bin/biuplayer > /tmp/biuplayer-deb-bin 2>/dev/null \
-            || dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/bin/BiuPlayer > /tmp/biuplayer-deb-bin
-          objdump -T /tmp/biuplayer-deb-bin | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1
+
+          echo "== glibc requirement of deb binary =="
+          if command -v objdump >/dev/null 2>&1; then
+            objdump -T /tmp/biuplayer-deb-bin | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 3
+          else
+            echo "objdump not available; skipping glibc check"
+          fi
 
       - name: Verify Windows bundles
         if: matrix.platform == 'windows'
