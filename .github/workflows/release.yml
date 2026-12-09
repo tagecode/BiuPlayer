@@ -305,7 +305,7 @@ jobs:
           fi
           # Attribution has to travel with the binaries; the license texts
           # themselves stay in the repository under LICENSES/.
-          cp LICENSE NOTICE THIRD_PARTY_LICENSES.md release/
+          cp LICENSE NOTICE docs/THIRD_PARTY_LICENSES.md release/
           cd release
           require_one() {
             local label="$1" pattern="$2" matches count
