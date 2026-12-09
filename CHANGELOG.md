@@ -4,12 +4,14 @@
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-10
+
 ### Changed
 
 - NET-04 验收关闭：以管理员 `pktmon` 抓 10 分钟场景 pcap（空闲/播放、10k 扫描、主题变更、搜索），并用 ETW 按进程树归属，应用 0 条外部连接；剩余未验收 P0 从 7 项降至 6 项，见 `docs/reports/net04-pcap-validation.md`。
 - 发布资产只保留安装包、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md`、`SHA256SUMS.txt` 与 `sbom.spdx.json`；许可证正文仍在仓库 `LICENSES/`，不再把 `README.md` 等重复文件作为 Release 资产上传。
 - Windows 绿色版 zip 内附 `LICENSE`、`NOTICE` 与 `THIRD_PARTY_LICENSES.md`，便于离线分发时保留署名与 MIT 许可声明。
-- macOS 改为单个 universal dmg（`BiuPlayer_<version>_macos_universal.dmg`），打包后用 `lipo` 校验 arm64 + x86_64 双架构；v0.1.1 及更早版本仍是 x64/arm64 两个 dmg。
+- macOS 改为单个 universal dmg（`BiuPlayer_<version>_macos_universal.dmg`），打包后挂载 dmg 用 `lipo` 校验 arm64 + x86_64 双架构；v0.1.1 及更早版本仍是 x64/arm64 两个 dmg。
 - `@tauri-apps/*` npm 包与 `tauri*` crate 锁定到当前补丁线（api 2.12.5 / cli 2.12.6 / tauri 2.12.7 等），Dependabot 忽略这两组依赖，改由人工成对升级。
 
 ### Fixed
@@ -18,9 +20,22 @@
 
 ### CI
 
-- checksums 步骤断言每个平台恰好一个产物（Windows setup/绿色版 zip、macOS universal dmg、Linux AppImage/deb/rpm），缺少或重名直接失败。
-- 新增每周一 03:00 UTC 的 macOS universal 构建冒烟 `macos-smoke.yml`（可手动触发），校验双架构、挂载 dmg 并检查 `BiuPlayer.app`，弥补 ci 不再跑 macOS 的空白。
+- build 作业新增产物校验：deb/rpm 必须包含 `usr/bin/biuplayer` 并打印元数据与 glibc 符号版本，AppImage 可执行，绿色 zip 含 `biuplayer.exe` + `portable.flag`，macOS 挂载 dmg 后 `lipo` 校验 `x86_64` + `arm64`（tauri 生成 dmg 后会删除中间 `.app`）。
+- 新增 `linux-smoke` 作业：在 `ubuntu-22.04` 安装 deb、检查 `ldd` 无缺失、`dbus-run-session + xvfb-run` 启动 20 秒不崩溃，失败会阻塞 release，证明 Linux 产物能在 22.04 运行时依赖下启动。
+- checksums 步骤断言每个平台恰好一个产物（Windows setup/绿色版 zip、macOS universal dmg、Linux AppImage/deb/rpm），缺少、重名或出现多余文件直接失败。
+- 新增每周一 03:00 UTC 的 macOS universal 构建冒烟 `macos-smoke.yml`（可手动触发），挂载 dmg 后校验双架构，弥补 ci 不再跑 macOS 的空白。
 - `ci.yml` 不再跑 macOS：托管 arm64 runner 会在 15 分钟内以 “not acquired by Runner” 取消（run 47835454585，两次），Rust 检查保留 Ubuntu/Windows 两平台。
+
+### Validation
+
+- 发布矩阵自检（临时 tag，run 48330047450）：Windows setup/绿色版、Linux AppImage/deb/rpm（22.04 冒烟启动）、macOS universal dmg（双架构）、checksums、SBOM attest 全部通过；验证后临时 tag 已删除，流程见 `docs/RELEASE.md`。
+- 媒体库目录监听与 Windows 隐藏属性（LIB-01）、8h/24h 长稳、NSIS 安装/升级/卸载、AUD/PL 性能项的既有证据见 `docs/reports/`。
+
+### Known limitations
+
+- 仍有 6 项 P0 因环境/硬件未完成验收（功能已实现，不是缺陷）：AUD-04（USB 声卡热插拔）、UI-08（双屏 150%）、SYS-10（跨机便携启动）、REL-03（干净机安装）、REL-04（Apple Silicon 真机）、REL-05（Ubuntu 24.04/Wayland）；详见 `docs/reports/remaining-validation-plan.md`。
+- 安装包未做代码签名：Windows SmartScreen、macOS Gatekeeper 会提示。
+- 空库冷启动 ≤2s 与连续切歌 1000 次的基准脚本已就绪（`scripts/bench-cold-start.ps1`、`scripts/bench-track-switch.ps1`），尚无正式证据文件。
 
 ## [0.1.1] - 2026-12-04
 
@@ -166,7 +181,8 @@
 - 未实现插件/皮肤运行时，相关页面为占位。
 - 未做 10 万真实曲库与 24 小时长稳测试。
 
-[Unreleased]: https://github.com/tagecode/biu-player/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/tagecode/biu-player/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/tagecode/biu-player/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/tagecode/biu-player/releases/tag/v0.1.1
 [0.1.0]: https://github.com/tagecode/biu-player/releases/tag/v0.1.0
 [0.1.0-rc.1]: https://github.com/tagecode/biu-player/releases/tag/v0.1.0-rc.1
