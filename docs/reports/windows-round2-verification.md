@@ -114,7 +114,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File scripts\soak.ps1 `
 - 负载为单文件循环解码 + 空闲 UI，未叠加滚动/扫描/歌词动画等混合负载。
 - 音频内容为 10 分钟正弦 WAV + 三个 2 秒样例，不代表真实音乐解码复杂度。
 
-## 3. NET-04：零出站（18 分钟 + 24h 采样）
+## 3. NET-04：零出站（18 分钟 + 24h 采样；2026-12-09 pcap 后关闭）
 
 ### 18 分钟
 
@@ -156,10 +156,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File D:\biu-soak\net-sample.ps1 `
 
 说明：应用日志按 UTC 日期切分且带写缓冲，`biu.log.2026-12-04` 在运行期间显示 0 字节，进程退出后才落盘为 17,712 字节；因此 24h 日志证据以退出后的文件为准。
 
+### pcap 场景隔离（2026-12-09，关闭项）
+
+以管理员 `pktmon` + ETW `Microsoft-Windows-Kernel-Network` 抓 10 分钟，覆盖空闲/播放、10k 目录扫描、主题变更、搜索四个场景：pcap 3,899,130 包；按 `biuplayer` 进程树归属，应用 **0 条外部连接、0 DNS、0 外连 SYN**，唯一 12 条为 `127.0.0.1` 回环（WebView2 IPC）。方法、时序、哈希与复现命令见 [net04-pcap-validation.md](net04-pcap-validation.md)。
+
+说明：24h 的 pcap 转换虽成功（19,571,610 包），但 ETL 4GB 环形缓冲已被后续写入覆盖，时间跨度与标称窗口不符，故时长维度仍以上面的每分钟采样为准。
+
 ### 仍未覆盖
 
-- **未做 pcap 抓包**：本机 `pktmon` 需要提权（`无法与 PktMon 驱动程序通信`），只能做进程级 TCP/UDP 端点快照。
-- 未单独隔离“空闲/扫描/设置变更”场景，24h 期间以持续播放为主。
+- 24h/8h 连续 pcap 未保留（ETL 环形缓冲仅保留约 49h 且停止未生效）；场景隔离已由 10 分钟 pcap 覆盖。
+- 抓包为单机单网卡；多网卡/VPN 环境未做。
 
 ## 4. SYS-10：便携目录拷贝（同机）
 
@@ -184,5 +190,5 @@ Start-Process D:\biu-soak2\app\biuplayer.exe
 
 - REL-03 的“本机安装器空操作”已澄清并复验通过（11/11），但升级与干净机仍是缺口，保持 🟡。
 - UI-15 拿到了连续播放 CPU（均值 0.65%）与内存持平数据，8h 长稳仍缺，保持 🟡。
-- NET-04 拿到 18 分钟零 TCP/UDP 出站快照，24h 抓包仍缺，保持 🟡。
+- NET-04 拿到 18 分钟零 TCP/UDP 出站快照与 24.19h 采样；2026-12-09 以提权 pktmon pcap + ETW 进程归属补足场景隔离，应用零外部连接，**已关闭为 ✅**（[net04-pcap-validation.md](net04-pcap-validation.md)）。
 - SYS-10 同机拷贝可用，但曲目绝对路径限制了真正的跨机迁移，保持 🟡。

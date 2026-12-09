@@ -1,14 +1,14 @@
-# MVP 剩余 7 项部分验收的处理方案
+# MVP 剩余 6 项部分验收的处理方案
 
-> 基线：v0.1.1（tag `c3755b6`）；2026-12-09 复核 44✅ / 7🟡 / 0⛔  
+> 基线：v0.1.1（tag `c3755b6`）；2026-12-09 复核 45✅ / 6🟡 / 0⛔  
 > 日期：2026-11-30（更新 2026-12-09）  
 > 关联：[mvp-acceptance-matrix.md](mvp-acceptance-matrix.md)、[Mvp.md](../Mvp.md) §7.5
 >
-> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。2026-12-01 第二轮本地复验补齐 REL-03 安装/卸载与覆盖升级、UI-15 播放 CPU、NET-04 18 分钟与 24h 零出站采样、SYS-10 同机拷贝证据（见 [windows-round2-verification.md](windows-round2-verification.md)）；UI-15 已于 2026-12-04 以 8.24h 连续播放数据关闭。v0.1.1 已于 2026-12-04 正式发布（release 工作流构建 16 个资产，并对 Windows 发布产物核对 SHA256、复验安装/卸载 11/11）。本文件保留剩余 7 项及后续批次。
+> 执行状态：第 1 批 AUD-02、AUD-11、PL-03、PL-08、REL-07 已关闭，证据见 [validation-batch1.md](validation-batch1.md)；LIB-01 已于 2026-12-01 关闭，证据见 [lib-01-windows-validation.md](lib-01-windows-validation.md)。REL-08 已于 2026-12-01 完成回滚演练（见 [rel-08-rollback-drill.md](rel-08-rollback-drill.md)）。2026-12-01 第二轮本地复验补齐 REL-03 安装/卸载与覆盖升级、UI-15 播放 CPU、NET-04 18 分钟与 24h 零出站采样、SYS-10 同机拷贝证据（见 [windows-round2-verification.md](windows-round2-verification.md)）；UI-15 已于 2026-12-04 以 8.24h 连续播放数据关闭。v0.1.1 已于 2026-12-04 正式发布（release 工作流构建 16 个资产，并对 Windows 发布产物核对 SHA256、复验安装/卸载 11/11）；NET-04 已于 2026-12-09 以提权 `pktmon` pcap + ETW 进程归属关闭（见 [net04-pcap-validation.md](net04-pcap-validation.md)）。本文件保留剩余 6 项及后续批次。
 
 ## 结论
 
-这 7 项**不阻塞 v0.1.1 作为预览版发布**，但也不应把 🟡 直接改成 ✅。
+这 6 项**不阻塞 v0.1.1 作为预览版发布**，但也不应把 🟡 直接改成 ✅。
 处理原则：
 
 1. **证据优先**：只有拿到可复现的命令、机器/系统、日期与结果，才更新矩阵。
@@ -16,19 +16,18 @@
 3. **不改发布语义**：0.1.0 已发布；证据补齐不重打 tag，代码修复走 0.1.1。
 4. **公开透明**：release notes 与矩阵保留“部分完成”，不用“已验证”措辞替代。
 
-## 剩余 7 项分解
+## 剩余 6 项分解
 
 | ID | 还缺什么 | 关闭方式 | 环境 | 估时 |
 | --- | --- | --- | --- | ---: |
 | AUD-04 | USB 声卡真机拔插 | 播放中拔出 USB DAC，断言 ≤2s 回退默认设备并恢复位置；再插回验证 | USB DAC + Win/macOS | 0.5d |
 | UI-08 | 双屏 150% | 双显示器 150% 缩放，验证位置/尺寸恢复、无越界；记录截图 | 双屏环境 | 0.5d |
 | SYS-10 | 便携跨机恢复 | 已补同机拷贝（库/设置随目录、恢复播放位置）；仍需第二台机器，并记录绝对路径失效后的重扫步骤 | 第二台机器/VM | 0.5d |
-| NET-04 | 24h 零出站 | 已补 18 分钟 + 24.19h 连续播放采样（1438 次，TCP Established/Listen/远端均为 0）；仍需 pcap 抓包（需提权）与空闲/扫描场景隔离 | 管理员 + 24h | 0.5d |
 | REL-03 | 干净机 NSIS 安装/升级/卸载 | 本机已复验安装/卸载 11/11 无残留（安装包与目录置于工作区外）；已复验 0.1.0→0.1.1 覆盖升级 14/14；v0.1.1 已于 2026-12-04 正式发布，对 CI 发布产物核对 SHA256 后复验安装/卸载 11/11；仍需干净 Win VM（配正式产物） | 干净 Win VM | 1d |
 | REL-04 | dmg 双架构真机 | Intel 与 Apple Silicon 各打开一次，验证 Gatekeeper 绕过与启动 | 两台 Mac/VM | 0.5d |
 | REL-05 | Ubuntu 24.04/Wayland | 24.04 Wayland 启动、播放、扫描、截图；记录 WebKitGTK 版本 | Ubuntu 24.04 VM | 1d |
 
-剩余 7 项合计约 **5–7 人日**，另有 24h 墙钟时间。
+剩余 6 项合计约 **4.5–6.5 人日**，另有 24h 墙钟时间。
 
 ## 分批执行
 
@@ -68,7 +67,7 @@ REL-03、REL-04、REL-05、AUD-04、UI-08、SYS-10。
 
 ### 长跑项：第 1 天就启动
 
-NET-04 的 24h 采样已完成（2026-12-03 21:42 → 12-04 21:53，1438 次全 0）；剩余缺口是 pcap 抓包与场景隔离。
+NET-04 的 24h 采样已完成（2026-12-03 21:42 → 12-04 21:53，1438 次全 0）；2026-12-09 已补提权 `pktmon` + ETW 归属的 10 分钟场景 pcap（空闲/播放、10k 扫描、主题变更、搜索），应用 0 条外部连接，**该项已关闭**，见 [net04-pcap-validation.md](net04-pcap-validation.md)。
 
 ## 完成定义（DoD）
 

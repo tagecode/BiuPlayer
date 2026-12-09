@@ -6,6 +6,7 @@
 
 ### Changed
 
+- NET-04 验收关闭：以管理员 `pktmon` 抓 10 分钟场景 pcap（空闲/播放、10k 扫描、主题变更、搜索），并用 ETW 按进程树归属，应用 0 条外部连接；剩余未验收 P0 从 7 项降至 6 项，见 `docs/reports/net04-pcap-validation.md`。
 - 发布资产只保留安装包、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md`、`SHA256SUMS.txt` 与 `sbom.spdx.json`；许可证正文仍在仓库 `LICENSES/`，不再把 `README.md` 等重复文件作为 Release 资产上传。
 - Windows 绿色版 zip 内附 `LICENSE`、`NOTICE` 与 `THIRD_PARTY_LICENSES.md`，便于离线分发时保留署名与 MIT 许可声明。
 - macOS 改为单个 universal dmg（`BiuPlayer_<version>_macos_universal.dmg`），打包后用 `lipo` 校验 arm64 + x86_64 双架构；v0.1.1 及更早版本仍是 x64/arm64 两个 dmg。
