@@ -40,6 +40,20 @@ git push origin v0.1.0
 
 `macos-smoke.yml`：每周一 03:00 UTC（也可手动触发）构建 universal dmg，挂载 dmg 后用 `lipo` 校验二进制同时含 arm64 与 x86_64。`ci.yml` 不再跑 macOS，发版前的 macOS 回归由这条冒烟覆盖。
 
+> GitHub 托管的 macOS arm64 机器偶尔在排队阶段被平台取消（日志只有 “not acquired by Runner”），不是构建失败；在 Actions 页面或 `gh run rerun --failed` 重跑该 job 即可。
+
+## 构建矩阵自检
+
+改完 `release.yml` 后不必等正式发版：在**临时 tag** 上跑一遍完整矩阵即可（`release` 作业会因 tag 与版本不符而失败，这属于预期，build/checksums/linux-smoke/attest 都会真实执行），验证完删除 tag：
+
+```bash
+git tag -f v<version>-ci-check && git push -f origin refs/tags/v<version>-ci-check
+# 检查 Actions 结果后
+git push origin :refs/tags/v<version>-ci-check && git tag -d v<version>-ci-check
+```
+
+2026-12-09 的验证结果（run 48330047450）：Windows setup/绿色版、Linux AppImage/deb/rpm（22.04 冒烟启动通过）、macOS universal dmg（挂载后 `lipo` 含 `x86_64` + `arm64`）、checksums、attest 全部通过；产物仅保留安装包 + `LICENSE`/`NOTICE`/`THIRD_PARTY_LICENSES.md`/`sbom.spdx.json` + `SHA256SUMS.txt`。
+
 ## 发布草稿
 
 - 打开 GitHub Releases，检查 draft 的产物、标题与正文（正文来自 CHANGELOG 对应版本；为空会直接失败）。
