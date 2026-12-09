@@ -168,6 +168,50 @@ jobs:
           esac
           ls -la "$out/named"
 
+      - name: Verify Linux bundles
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="src-tauri/target/${{ matrix.target }}/release/bundle/named"
+          deb=$(ls "$out"/*.deb)
+          rpm=$(ls "$out"/*.rpm)
+          appimage=$(ls "$out"/*.AppImage)
+          echo "== deb metadata =="
+          dpkg-deb --info "$deb" | grep -E 'Package:|Version:|Architecture:|Depends:'
+          dpkg-deb --contents "$deb" | grep -qiE 'usr/bin/biuplayer'
+          echo "== rpm metadata =="
+          rpm -qip "$rpm" | grep -E 'Name|Version|Architecture'
+          rpm -qlp "$rpm" | grep -qiE 'usr/bin/biuplayer'
+          echo "== AppImage =="
+          file "$appimage"
+          test -x "$appimage"
+          # AppImage must be built on the oldest supported distro; guard glibc here.
+          echo "glibc max symbol version in deb binary:"
+          dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/bin/biuplayer > /tmp/biuplayer-deb-bin 2>/dev/null \
+            || dpkg-deb --fsys-tarfile "$deb" | tar -xO ./usr/bin/BiuPlayer > /tmp/biuplayer-deb-bin
+          objdump -T /tmp/biuplayer-deb-bin | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1
+
+      - name: Verify Windows bundles
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $out = "src-tauri/target/${{ matrix.target }}/release/bundle/named"
+          $setup = Get-ChildItem "$out/*.exe" | Select-Object -First 1
+          if (-not $setup -or $setup.Length -lt 1MB) { throw "setup exe missing or too small" }
+          $zip = Get-ChildItem "$out/*.zip" | Select-Object -First 1
+          if (-not $zip) { throw "portable zip missing" }
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($zip.FullName)
+          try {
+            $names = $archive.Entries | ForEach-Object { $_.FullName }
+            $names | Sort-Object | Write-Host
+            foreach ($need in @("biuplayer.exe", "portable.flag")) {
+              if ($names -notcontains $need) { throw "portable zip is missing $need" }
+            }
+          } finally { $archive.Dispose() }
+          Write-Host "windows bundles verified"
+
       - name: List bundles
         shell: bash
         run: find "src-tauri/target/${{ matrix.target }}/release/bundle/named" -type f -maxdepth 1 -print
@@ -260,6 +304,45 @@ jobs:
           path: release/
           retention-days: 14
 
+  linux-smoke:
+    name: ubuntu-22.04 runtime smoke
+    needs: build
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: biuplayer-linux-x64
+          path: dist-linux
+
+      - name: Install deb and verify linkage
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ./dist-linux/*.deb xvfb dbus-x11
+          bin=$(command -v biuplayer || command -v BiuPlayer)
+          echo "binary=$bin"
+          ldd "$bin" | tee ldd.txt
+          if grep -q 'not found' ldd.txt; then
+            echo "unresolved shared libraries:" >&2
+            grep 'not found' ldd.txt >&2
+            exit 1
+          fi
+
+      - name: Launch under Xvfb
+        env:
+          WEBKIT_DISABLE_DMABUF_RENDERER: "1"
+        run: |
+          set -uo pipefail
+          bin=$(command -v biuplayer || command -v BiuPlayer)
+          code=0
+          dbus-run-session -- xvfb-run -a timeout 20s "$bin" > app.log 2>&1 || code=$?
+          cat app.log || true
+          if [ "$code" -ne 0 ] && [ "$code" -ne 124 ]; then
+            echo "application exited unexpectedly with code $code" >&2
+            exit 1
+          fi
+          echo "ok: application stayed up for the 20s smoke window (exit=$code)"
+
   attest:
     name: attest provenance
     needs: [checksums]
@@ -280,7 +363,7 @@ jobs:
 
   release:
     name: draft release
-    needs: [build, checksums, attest]
+    needs: [build, checksums, attest, linux-smoke]
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-22.04
     permissions:
