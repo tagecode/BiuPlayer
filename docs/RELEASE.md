@@ -54,6 +54,8 @@ git push origin :refs/tags/v<version>-ci-check && git tag -d v<version>-ci-check
 
 2026-12-09 的验证结果（run 48330047450）：Windows setup/绿色版、Linux AppImage/deb/rpm（22.04 冒烟启动通过）、macOS universal dmg（挂载后 `lipo` 含 `x86_64` + `arm64`）、checksums、attest 全部通过；产物仅保留安装包 + `LICENSE`/`NOTICE`/`THIRD_PARTY_LICENSES.md`/`sbom.spdx.json` + `SHA256SUMS.txt`。
 
+2026-12-10 正式发布 v0.1.2（run 48346888483）：同一矩阵全部通过，Release 共 11 个资产；发布后逐一下载并校验 `SHA256SUMS.txt`，setup、绿色版 zip、deb、rpm、macOS universal dmg 的 SHA256 均一致（AppImage 因本机网络多次截断未能本地复算，其发布资产大小 86,845,944 字节与构建产物一致）。
+
 ## 发布草稿
 
 - 打开 GitHub Releases，检查 draft 的产物、标题与正文（正文来自 CHANGELOG 对应版本；为空会直接失败）。
