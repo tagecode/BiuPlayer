@@ -380,7 +380,7 @@
 | FR-REL-04 | Linux 产物 | AppImage + deb + rpm；Ubuntu 22.04/24.04 验证 | P0 | 三种包可安装启动；Wayland/X11 均可 | F-REL-05 |
 | FR-REL-05 | 校验与发布 | SHA256SUMS、构建溯源、draft release、CHANGELOG | P0 | Release 附校验文件；校验通过 | F-REL-06/07/08 |
 | FR-REL-06 | 质量门 | fmt/clippy/test/lint/typecheck/build 必须通过 | P0 | PR 红灯不可合并 | F-REL-10 |
-| FR-REL-07 | 自动更新 | 可选；受不签名限制，以提示下载为主 | P2 | 关闭后无请求；开启仅提示 | F-REL-09 |
+| FR-REL-07 | 应用内更新 | 可选；签名更新包，用户点击检查更新后下载校验安装，重启生效 | P2 | 启动时无请求；签名不符则拒绝 | F-REL-09 |
 
 ### 5.16 质量与工程（QA）
 

@@ -71,6 +71,21 @@ sudo rpm -i BiuPlayer-0.1.0-1.x86_64.rpm
 
 Linux 需要 WebKitGTK 4.1；Ubuntu 22.04 已由 CI 在 Xvfb 下冒烟，Ubuntu 24.04/Wayland 尚未真机验证；Ubuntu 20.04 只有 4.0，不兼容。
 
+## 更新
+
+设置 → 关于 → 检查更新 会读取 GitHub Releases 的 `latest.json`，下载签名更新包、用内置公钥校验后安装，再提示重启。
+
+| 安装方式 | 应用内更新 |
+| --- | --- |
+| Windows 安装版（NSIS） | 支持 |
+| Windows 绿色版 zip | 不支持，请解压新版本覆盖 |
+| macOS dmg / .app | 支持 |
+| Linux AppImage | 支持（需要从 AppImage 启动） |
+| Linux deb / rpm | 不支持，请用包管理器安装新版本 |
+| 便携模式（`portable.flag`） | 视安装方式而定；数据在 `<exe>/data`，升级前先备份 |
+
+v0.1.2 及更早版本没有内置 updater，需要手动下载一次新版本；从第一个带更新功能的版本起才能应用内升级。
+
 ## 数据位置
 
 | 平台 | 数据 | 日志 |

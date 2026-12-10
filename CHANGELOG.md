@@ -4,6 +4,24 @@
 
 ## [Unreleased]
 
+### Added
+
+- 应用内更新：接入 `tauri-plugin-updater`（minisign 签名校验）。「设置 → 关于 → 检查更新」会读取 GitHub Releases 的 `latest.json`，下载签名更新包、校验后安装并提示重启；启动时不检查，保持零后台出站。deb/rpm/绿色版不在应用内更新范围，失败时引导到发布页。
+- 发布产物新增签名更新包（Windows `setup.exe.sig`、macOS `*.app.tar.gz` + `.sig`、Linux `AppImage.sig`）与更新清单 `latest.json`（`windows-x86_64`、`darwin-aarch64`、`darwin-x86_64`、`linux-x86_64`）。
+
+### Known limitations
+
+- 应用内更新从下一个版本开始生效；v0.1.2 及更早版本没有内置 updater，需手动下载一次升级。
+
+### Changed
+
+- `release.yml` 构建改用 `src-tauri/tauri.release.conf.json` 开启 `createUpdaterArtifacts`；`TAURI_SIGNING_PRIVATE_KEY` secret 缺失时构建提前失败并给出配置提示。
+- Ubuntu 22.04 冒烟作业新增 AppImage `--appimage-extract-and-run` 启动检查（不依赖 FUSE）。
+
+### Docs
+
+- `docs/RELEASE.md` 新增签名密钥准备、`latest.json` 结构与密钥轮换说明；`docs/Arch.md` §17.6 与 ADR-014 修订为“签名应用内更新、不静默安装”；`docs/reports/privacy-egress.md` 记录更新端点与触发条件。
+
 ## [0.1.2] - 2026-12-10
 
 ### Changed

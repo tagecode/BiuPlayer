@@ -1825,9 +1825,10 @@ diagnostics/
 
 ### 17.6 更新策略
 
-- 不做静默自动更新（无签名信任链）。启动后（可关闭）请求 GitHub Releases API，比较 SemVer，提示“有新版本”并打开下载页。
-- 下载页提供 SHA256 与构建来源（GitHub Actions run 链接）。
-- 预留 `tauri-plugin-updater` 接口，待未来具备签名条件再启用。
+- 应用内更新由 `tauri-plugin-updater` 提供：更新包用 minisign 签名，公钥内置于 `tauri.conf.json`，私钥只存于 GitHub Actions secret（见 `docs/RELEASE.md`）。
+- 不做静默自动更新：只有用户点击「设置 → 关于 → 检查更新」才会请求静态 `latest.json`（GitHub Releases 最新版），下载后校验签名并安装，再提示重启。启动时不检查，保持零后台出站。
+- 发布流程产出 `.sig`、macOS `*.app.tar.gz` 与 `latest.json`；Windows 采用 passive 安装模式（有小进度窗、无需交互）。
+- 下载页提供 SHA256 与构建来源（GitHub Actions run 链接）；deb/rpm/绿色版不在应用内更新范围内，安装失败时引导到发布页手动下载。
 
 ---
 
@@ -1950,7 +1951,7 @@ biu-player/
 | ADR-011 | Hash 路由 | Browser 路由 | 自定义协议下无 SPA fallback 依赖；URL 不美观但桌面无感 | Accepted |
 | ADR-012 | 不启用遥测/云同步 | 自建统计、Sentry | 隐私与成本优势；问题发现依赖用户主动反馈 | Accepted |
 | ADR-013 | 插件 ABI 用核心模块 + JSON（v1） | 组件模型（WIT） | 第三方门槛低、工具链简单；序列化开销与类型弱约束，2.0 再评估 | Proposed |
-| ADR-014 | 不做静默自动更新 | tauri-plugin-updater | 规避未签名信任链风险；用户需手动下载，更新率可能低 | Accepted |
+| ADR-014 | 签名应用内更新，不静默安装（2026-12 修订） | tauri-plugin-updater + minisign | 具备签名信任链后启用应用内更新；仍由用户点击触发并确认重启，保持零后台出站；私钥丢失将无法再发布更新，需离线备份 | Accepted |
 | ADR-015 | 扩展格式用可选解码组件 | 全量内置 FFmpeg | 包体可控、许可清晰；用户需额外安装，格式覆盖分层 | Accepted |
 | ADR-016 | Winamp2 DSP 用独立 32 位宿主进程 | 整体 32 位、64 位直载、Wine | 主程序保持 x64；崩溃隔离；代价是 sidecar、30ms 级延迟与仅 Windows x64 支持 | Accepted |
 

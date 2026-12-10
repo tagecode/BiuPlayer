@@ -281,7 +281,7 @@
 | F-REL-06 | 产物命名 | 含版本/平台/架构，例如 `BiuPlayer_0.1.0_win64_portable.zip` | P0 | 命名规范写入发布文档 |
 | F-REL-07 | 校验与溯源 | SHA256SUMS + 构建来源证明（artifact attestation） | P0 | Release 附带校验文件 |
 | F-REL-08 | 发布流程 | tag → draft release → 人工确认 → 发布；附 CHANGELOG | P0 | 发布可回滚 |
-| F-REL-09 | 自动更新 | 可选；受不签名限制，以提示下载为主 | P2 | 关闭后不检查 |
+| F-REL-09 | 应用内更新 | 可选；签名（minisign）更新包，用户点击「检查更新」后下载、校验、安装并提示重启 | P2 | 启动时不检查；未签名包被拒绝 |
 | F-REL-10 | CI 质量门 | fmt、clippy、cargo test、前端 lint/typecheck/build | P0 | PR 必须通过 |
 | F-REL-11 | 构建缓存与耗时 | 缓存 Rust/npm 依赖，单平台 < 30 分钟 | P1 | 有耗时记录 |
 | F-REL-12 | 兼容性说明 | 最低系统版本、WebView2 依赖、Linux 运行库要求 | P1 | README 与下载页一致 |

@@ -33,14 +33,54 @@ git push origin v0.1.0
 
 `release.yml`：
 
-1. `build`：Windows NSIS + 绿色 zip、macOS universal dmg（同一文件含 Apple Silicon 与 Intel）、Linux AppImage/deb/rpm。产物名为 `BiuPlayer_<version>_<os>_<arch>`，macOS 为 `BiuPlayer_<version>_macos_universal.dmg`。版本取自 `package.json`，`pnpm check:version` 保证三处清单一致。构建后在 runner 内校验产物：deb/rpm 包含 `usr/bin/biuplayer` 并打印元数据与 glibc 符号版本，AppImage 可执行，绿色 zip 含 `biuplayer.exe` + `portable.flag`，macOS 挂载 dmg 后对 app 内二进制 `lipo` 校验同时含 `x86_64`/`arm64`（tauri 出 dmg 后会删除中间 `.app`，不能直接检查 `bundle/macos`）。
-2. `checksums`：汇总各平台安装包、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md` 与 `sbom.spdx.json`，生成 `SHA256SUMS.txt`；并断言每个平台恰好一个产物（Windows setup/绿色版 zip、macOS universal dmg、Linux AppImage/deb/rpm），缺失或重名直接失败。完整许可证正文仍留在仓库 `LICENSES/`，不再上传 `README.md` 等重复文本。
+1. `build`：Windows NSIS + 绿色 zip、macOS universal dmg（同一文件含 Apple Silicon 与 Intel）、Linux AppImage/deb/rpm；并用 `--config src-tauri/tauri.release.conf.json` 打开 `createUpdaterArtifacts`，额外产出签名更新包（Windows `setup.exe.sig`、macOS `*.app.tar.gz` + `.sig`、Linux `AppImage.sig`）。产物名为 `BiuPlayer_<version>_<os>_<arch>`，macOS 为 `BiuPlayer_<version>_macos_universal.dmg`。版本取自 `package.json`，`pnpm check:version` 保证三处清单一致。构建后在 runner 内校验产物：deb/rpm 包含 `usr/bin/biuplayer` 并打印元数据与 glibc 符号版本，AppImage 可执行，绿色 zip 含 `biuplayer.exe` + `portable.flag`，macOS 挂载 dmg 后对 app 内二进制 `lipo` 校验同时含 `x86_64`/`arm64`（tauri 出 dmg 后会删除中间 `.app`，不能直接检查 `bundle/macos`）。
+2. `checksums`：汇总各平台安装包、签名文件、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md` 与 `sbom.spdx.json`，生成 `SHA256SUMS.txt`，并用 `jq` 生成更新清单 `latest.json`；并断言每个平台恰好一个产物（Windows setup/绿色版 zip、macOS universal dmg、Linux AppImage/deb/rpm），缺失或重名直接失败。完整许可证正文仍留在仓库 `LICENSES/`，不再上传 `README.md` 等重复文本。
 3. `linux-smoke`：在 `ubuntu-22.04` 上安装 deb，检查 `ldd` 无未解析库，再用 `dbus-run-session + xvfb-run` 启动 20s 不崩溃；证明 Linux 产物能在 22.04 运行时依赖下启动。该作业失败会阻塞 `release`。
-4. `release`：仅在 tag 上运行，校验 tag 与 `package.json` 版本一致，从 `CHANGELOG.md` 提取对应版本段落作为正文，创建 **draft** Release，只附安装包、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md`、`SHA256SUMS.txt` 和 `sbom.spdx.json`。
+4. `release`：仅在 tag 上运行，校验 tag 与 `package.json` 版本一致、`latest.json` 四个平台键齐全，从 `CHANGELOG.md` 提取对应版本段落作为正文，创建 **draft** Release，附安装包、`.sig`、macOS `*.app.tar.gz`、`latest.json`、`LICENSE`、`NOTICE`、`THIRD_PARTY_LICENSES.md`、`SHA256SUMS.txt` 和 `sbom.spdx.json`。
 
 `macos-smoke.yml`：每周一 03:00 UTC（也可手动触发）构建 universal dmg，挂载 dmg 后用 `lipo` 校验二进制同时含 arm64 与 x86_64。`ci.yml` 不再跑 macOS，发版前的 macOS 回归由这条冒烟覆盖。
 
 > GitHub 托管的 macOS arm64 机器偶尔在排队阶段被平台取消（日志只有 “not acquired by Runner”），不是构建失败；在 Actions 页面或 `gh run rerun --failed` 重跑该 job 即可。
+
+## 应用内更新（签名）
+
+应用用 `tauri-plugin-updater` 做应用内更新，只能接受用 minisign 私钥签名的更新包；私钥只放在 GitHub Actions secret 里，**不要**提交进仓库。
+
+### 一次性准备
+
+```bash
+# 私钥口令留空时直接回车；生成后公钥在 ~/.tauri/biuplayer-updater.key.pub
+pnpm tauri signer generate -w ~/.tauri/biuplayer-updater.key
+
+# 私钥内容写入仓库 secret（release.yml 的 build 作业会读取）
+gh secret set TAURI_SIGNING_PRIVATE_KEY < ~/.tauri/biuplayer-updater.key
+# 若生成时设置了口令，再写一个 secret
+gh secret set TAURI_SIGNING_PRIVATE_KEY_PASSWORD --body "<password>"
+```
+
+公钥（`.pub` 文件内容）写在 `src-tauri/tauri.conf.json` 的 `plugins.updater.pubkey`，可以公开。私钥和口令请离线备份：**一旦丢失，已安装用户将永远收不到新版本更新**。
+
+### 产物与更新清单
+
+- `latest.json` 是静态更新源，地址固定为
+  `https://github.com/tagecode/biu-player/releases/latest/download/latest.json`
+  （`plugins.updater.endpoints` 已配置）。它只在 Release 被 Publish 之后可用，draft 状态会 404。
+- `platforms` 键按 `OS-ARCH` 生成：
+  - `windows-x86_64` → `BiuPlayer_<version>_windows_x64-setup.exe`
+  - `darwin-aarch64`、`darwin-x86_64` → 同一个 universal `BiuPlayer_<version>_macos_universal.app.tar.gz`
+  - `linux-x86_64` → `BiuPlayer_<version>_linux_x64.AppImage`
+- Linux 只有 AppImage 支持应用内更新；deb/rpm 安装的应用会安装失败，界面会提示到发布页手动下载。
+- 应用内更新从第一个带本功能的版本开始生效：v0.1.2 及更早版本没有 updater，安装了它们的用户需要手动下载一次新版本。
+- 本地验证签名构建：
+
+  ```bash
+  TAURI_SIGNING_PRIVATE_KEY="$HOME/.tauri/biuplayer-updater.key" \
+    pnpm tauri build --config src-tauri/tauri.release.conf.json --bundles appimage
+  ```
+
+### 密钥轮换
+
+已发布客户端的公钥是编译进二进制的，直接换公钥会让旧版本拒绝新包。轮换只能靠“旧版本仍用旧密钥发一次更新”或随大版本重新分发；因此优先保管好现有密钥。若密钥确实泄露，先轮换 secret 与 `pubkey`，再在 Release 说明里要求用户手动重装。
 
 ## 构建矩阵自检
 
@@ -59,12 +99,12 @@ git push origin :refs/tags/v<version>-ci-check && git tag -d v<version>-ci-check
 ## 发布草稿
 
 - 打开 GitHub Releases，检查 draft 的产物、标题与正文（正文来自 CHANGELOG 对应版本；为空会直接失败）。
-- 确认 `SHA256SUMS.txt` 与产物一一对应。
-- 手动 Publish。
+- 确认 `SHA256SUMS.txt` 与产物一一对应，且已有 `latest.json`、各平台 `.sig` 与 macOS `*.app.tar.gz`。
+- 手动 Publish。Publish 之后抽查更新源：`curl -fsSL https://github.com/tagecode/biu-player/releases/latest/download/latest.json | jq .version` 应等于本次版本。
 
 ## 未签名说明
 
-本项目不签名、不公证：
+安装包不做系统级代码签名与公证（应用内更新包另有 minisign 签名，二者互不替代）：
 
 - macOS Gatekeeper 会拦截，需要右键打开或 `xattr -dr com.apple.quarantine`。
 - Windows SmartScreen 会提示，需要“更多信息 → 仍要运行”。
