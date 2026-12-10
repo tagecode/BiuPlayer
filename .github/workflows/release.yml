@@ -38,7 +38,9 @@ jobs:
           - os: macos-latest
             target: universal-apple-darwin
             rust_targets: aarch64-apple-darwin,x86_64-apple-darwin
-            bundles: dmg
+            # `app` is what the updater tarball is built from; asking only for
+            # `dmg` makes Tauri skip updater artifacts and delete the .app.
+            bundles: app,dmg
             name: macos-universal
             platform: macos
             arch: universal
@@ -89,10 +91,26 @@ jobs:
         shell: bash
         run: echo "value=$(jq -r .version package.json)" >> "$GITHUB_OUTPUT"
 
-      - name: Build bundles
-        run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }}
+      - name: Require updater signing key
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${TAURI_SIGNING_PRIVATE_KEY}" ]; then
+            echo "TAURI_SIGNING_PRIVATE_KEY is not configured; signed update artifacts cannot be produced." >&2
+            echo "Add the private key from 'pnpm tauri signer generate' as a repository secret." >&2
+            exit 1
+          fi
 
-      # tauri 在生成 dmg 后会删除 bundle/macos 下的 .app，因此必须挂载 dmg 校验内部二进制。
+      - name: Build bundles
+        env:
+          # Signed updater bundles: AppImage/.sig, *.app.tar.gz/.sig, setup.exe/.sig.
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} --config src-tauri/tauri.release.conf.json
+
+      # 校验用户实际下载的 dmg：挂载后对包内二进制做 lipo 双架构检查。
       - name: Verify macOS universal dmg
         if: matrix.arch == 'universal'
         shell: bash
@@ -177,12 +195,17 @@ jobs:
           case "${platform}-${arch}" in
             windows-x64)
               cp "$out/nsis/"*.exe "$out/named/BiuPlayer_${version}_windows_x64-setup.exe"
+              cp "$out/nsis/"*.exe.sig "$out/named/BiuPlayer_${version}_windows_x64-setup.exe.sig"
               ;;
             macos-universal)
               cp "$out/dmg/"*.dmg "$out/named/BiuPlayer_${version}_macos_universal.dmg"
+              # The updater consumes the .app tarball, the dmg stays for humans.
+              cp "$out/macos/"*.app.tar.gz "$out/named/BiuPlayer_${version}_macos_universal.app.tar.gz"
+              cp "$out/macos/"*.app.tar.gz.sig "$out/named/BiuPlayer_${version}_macos_universal.app.tar.gz.sig"
               ;;
             linux-x64)
               cp "$out/appimage/"*.AppImage "$out/named/BiuPlayer_${version}_linux_x64.AppImage"
+              cp "$out/appimage/"*.AppImage.sig "$out/named/BiuPlayer_${version}_linux_x64.AppImage.sig"
               cp "$out/deb/"*.deb "$out/named/BiuPlayer_${version}_linux_x64.deb"
               cp "$out/rpm/"*.rpm "$out/named/BiuPlayer_${version}_linux_x64.rpm"
               ;;
@@ -327,6 +350,10 @@ jobs:
           require_one "linux AppImage" "BiuPlayer_*_linux_x64.AppImage"
           require_one "linux deb" "BiuPlayer_*_linux_x64.deb"
           require_one "linux rpm" "BiuPlayer_*_linux_x64.rpm"
+          require_one "windows setup signature" "BiuPlayer_*_windows_x64-setup.exe.sig"
+          require_one "macOS updater archive" "BiuPlayer_*_macos_universal.app.tar.gz"
+          require_one "macOS updater signature" "BiuPlayer_*_macos_universal.app.tar.gz.sig"
+          require_one "linux AppImage signature" "BiuPlayer_*_linux_x64.AppImage.sig"
           sha256sum BiuPlayer_* LICENSE NOTICE THIRD_PARTY_LICENSES.md sbom.spdx.json > SHA256SUMS.txt
           unexpected=$(find . -type f \
             ! -name 'BiuPlayer_*' \
@@ -342,6 +369,50 @@ jobs:
             exit 1
           fi
           cat SHA256SUMS.txt
+
+      - name: Generate updater manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(jq -r .version package.json)
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/v${version}"
+          setup="BiuPlayer_${version}_windows_x64-setup.exe"
+          tarball="BiuPlayer_${version}_macos_universal.app.tar.gz"
+          appimage="BiuPlayer_${version}_linux_x64.AppImage"
+          for asset in "${setup}" "${tarball}" "${appimage}"; do
+            test -s "release/${asset}" || { echo "missing ${asset}" >&2; exit 1; }
+            test -s "release/${asset}.sig" || { echo "missing ${asset}.sig" >&2; exit 1; }
+          done
+          awk -v ver="${version}" '
+            $0 ~ "^## \\[" ver "\\]" { inside = 1; next }
+            inside && /^## \[/ { exit }
+            inside { print }
+          ' CHANGELOG.md > /tmp/notes.md
+          # Static update feed (tauri-plugin-updater). One entry per OS-ARCH the
+          # app runs on; the universal macOS tarball serves both architectures.
+          jq -n \
+            --arg version "${version}" \
+            --arg notes "$(cat /tmp/notes.md)" \
+            --arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --arg setup_url "${base}/${setup}" \
+            --arg setup_sig "$(tr -d '\r\n' < "release/${setup}.sig")" \
+            --arg mac_url "${base}/${tarball}" \
+            --arg mac_sig "$(tr -d '\r\n' < "release/${tarball}.sig")" \
+            --arg linux_url "${base}/${appimage}" \
+            --arg linux_sig "$(tr -d '\r\n' < "release/${appimage}.sig")" \
+            '{
+              version: $version,
+              notes: $notes,
+              pub_date: $pub_date,
+              platforms: {
+                "windows-x86_64": { signature: $setup_sig, url: $setup_url },
+                "darwin-aarch64": { signature: $mac_sig, url: $mac_url },
+                "darwin-x86_64": { signature: $mac_sig, url: $mac_url },
+                "linux-x86_64": { signature: $linux_sig, url: $linux_url }
+              }
+            }' > release/latest.json
+          jq -e . release/latest.json > /dev/null
+          cat release/latest.json
 
       - uses: actions/upload-artifact@v4
         with:
@@ -388,6 +459,24 @@ jobs:
           fi
           echo "ok: application stayed up for the 20s smoke window (exit=$code)"
 
+      - name: Launch AppImage under Xvfb
+        env:
+          WEBKIT_DISABLE_DMABUF_RENDERER: "1"
+          # GitHub runners have no FUSE; the runtime extracts to /tmp instead.
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          set -uo pipefail
+          appimage=$(ls dist-linux/*.AppImage)
+          chmod +x "$appimage"
+          code=0
+          dbus-run-session -- xvfb-run -a timeout 20s "$appimage" > appimage.log 2>&1 || code=$?
+          cat appimage.log || true
+          if [ "$code" -ne 0 ] && [ "$code" -ne 124 ]; then
+            echo "AppImage exited unexpectedly with code $code" >&2
+            exit 1
+          fi
+          echo "ok: AppImage stayed up for the 20s smoke window (exit=$code)"
+
   attest:
     name: attest provenance
     needs: [checksums]
@@ -430,6 +519,17 @@ jobs:
         with:
           name: checksums
           path: release
+
+      - name: Verify updater manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s release/latest.json
+          for key in windows-x86_64 darwin-aarch64 darwin-x86_64 linux-x86_64; do
+            jq -e --arg key "$key" '.platforms[$key].url | length > 0' release/latest.json > /dev/null
+            jq -e --arg key "$key" '.platforms[$key].signature | length > 0' release/latest.json > /dev/null
+          done
+          jq -r '.version, (.platforms | keys[])' release/latest.json
 
       - name: Extract changelog section
         shell: bash
