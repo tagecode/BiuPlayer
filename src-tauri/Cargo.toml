@@ -60,7 +60,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
 tracing-appender = "0.2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
-base64 = "0.22"
+base64 = "0.23"
 
 [dev-dependencies]
 lofty = "0.22"
