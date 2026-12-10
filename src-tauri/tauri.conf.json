@@ -35,5 +35,16 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ4NThDREVGOERDRDE3RUUKUldUdUY4Mk43ODFZU0dFeUZXemxzMzc3Wnk1M3ozUStuWDd0c0xwY2xVVWVNbGpEWXVTQmZvRVYK",
+      "endpoints": [
+        "https://github.com/tagecode/biu-player/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

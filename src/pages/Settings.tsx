@@ -14,6 +14,21 @@ import {
 import { useI18n, type Lang, type MessageKey } from "../i18n";
 import { applyTheme } from "../theme";
 import { formatError } from "../errors";
+import {
+  checkForUpdate,
+  installUpdate,
+  restartApp,
+  updaterAvailable,
+  type UpdateInfo,
+} from "../updates";
+
+type UpdateState =
+  | { phase: "idle" }
+  | { phase: "checking" }
+  | { phase: "current" }
+  | { phase: "available"; info: UpdateInfo }
+  | { phase: "downloading"; percent: number | null }
+  | { phase: "installed" };
 
 const sections: { id: string; label: MessageKey }[] = [
   { id: "general", label: "settings.section.general" },
@@ -36,6 +51,7 @@ export function Settings() {
   const [appPaths, setAppPaths] = useState<AppPathsInfo | null>(null);
   const [devices, setDevices] = useState<AudioDevice[]>([]);
   const [excludeDraft, setExcludeDraft] = useState("");
+  const [updateState, setUpdateState] = useState<UpdateState>({ phase: "idle" });
 
   useEffect(() => {
     commands.appInfo().then(setAppInfo).catch(() => {});
@@ -78,6 +94,42 @@ export function Settings() {
       setSettings(next);
       await commands.playerSetDevice(device === "default" ? null : device);
       setMessage(t("settings.deviceChanged"));
+    } catch (error) {
+      setMessage(formatError(error, t));
+    }
+  }
+
+  async function checkUpdates() {
+    if (!updaterAvailable()) {
+      setMessage(t("settings.updates.unavailable"));
+      return;
+    }
+    setMessage("");
+    setUpdateState({ phase: "checking" });
+    try {
+      const info = await checkForUpdate();
+      setUpdateState(info ? { phase: "available", info } : { phase: "current" });
+    } catch (error) {
+      setUpdateState({ phase: "idle" });
+      setMessage(formatError(error, t));
+    }
+  }
+
+  async function downloadUpdate() {
+    setMessage("");
+    setUpdateState({ phase: "downloading", percent: 0 });
+    try {
+      await installUpdate((percent) => setUpdateState({ phase: "downloading", percent }));
+      setUpdateState({ phase: "installed" });
+    } catch (error) {
+      setUpdateState({ phase: "idle" });
+      setMessage(`${t("settings.updates.installFailed")} ${formatError(error, t)}`);
+    }
+  }
+
+  async function relaunchAfterUpdate() {
+    try {
+      await restartApp();
     } catch (error) {
       setMessage(formatError(error, t));
     }
@@ -360,13 +412,23 @@ export function Settings() {
             <button
               type="button"
               className="ghost"
+              disabled={updateState.phase === "checking" || updateState.phase === "downloading"}
+              onClick={() => void checkUpdates()}
+            >
+              {updateState.phase === "checking"
+                ? t("settings.updates.checking")
+                : t("settings.checkUpdates")}
+            </button>
+            <button
+              type="button"
+              className="ghost"
               onClick={() =>
                 openUrl("https://github.com/tagecode/biu-player/releases").catch((error) =>
                   setMessage(formatError(error, t)),
                 )
               }
             >
-              {t("settings.checkUpdates")}
+              {t("settings.releasePage")}
             </button>
             <button
               type="button"
@@ -391,6 +453,38 @@ export function Settings() {
               {t("settings.thirdParty")}
             </button>
           </div>
+          {updateState.phase === "current" && (
+            <p className="muted">{t("settings.updates.current")}</p>
+          )}
+          {updateState.phase === "available" && (
+            <div className="update-panel">
+              <p>{t("settings.updates.available", { version: updateState.info.version })}</p>
+              {updateState.info.notes && (
+                <pre className="update-notes">{updateState.info.notes}</pre>
+              )}
+              <button type="button" className="ghost" onClick={() => void downloadUpdate()}>
+                {t("settings.updates.install")}
+              </button>
+            </div>
+          )}
+          {updateState.phase === "downloading" && (
+            <div className="update-panel">
+              <p>{t("settings.updates.downloading")}</p>
+              <progress
+                aria-label={t("settings.updates.downloading")}
+                max={100}
+                value={updateState.percent ?? undefined}
+              />
+            </div>
+          )}
+          {updateState.phase === "installed" && (
+            <div className="update-panel">
+              <p>{t("settings.updates.installed")}</p>
+              <button type="button" className="ghost" onClick={() => void relaunchAfterUpdate()}>
+                {t("settings.updates.restart")}
+              </button>
+            </div>
+          )}
         </div>
 
         </div>
